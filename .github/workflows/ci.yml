@@ -23,6 +23,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.95.4  # même version qu'en local (la v3 refuse [inbucket] dans config.toml)
       - run: supabase db start
       - run: supabase test db
