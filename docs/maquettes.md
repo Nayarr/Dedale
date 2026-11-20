@@ -9,7 +9,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Pistes de style | Les 3 pistes explorées (Campus clair, Signalétique, Terminal nuit) |
 | Pistes v2 | Les 3 variantes de Campus clair (A Campus vivant · retenue, B Focus, C Verre) |
 | Composants | Icônes, Pastille, Bouton, Puce, Avatar, Barre d'état, Ligne salle, Barre d'onglets, Champ, Mode de présence, Bannière, Créneau |
-| Écrans – mobile | 28 écrans (390 × 844) répartis en 5 parcours |
+| Écrans – mobile | 32 écrans (390 × 844) répartis en 5 parcours |
 | Écran – desktop | Vue PC 1440 × 900 (filtres · liste · détail) |
 
 ## Écrans mobile
@@ -44,6 +44,10 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 26 | Itinéraire · guidage au RDC (étape 2/4) | Itinéraire |
 | 27 | Itinéraire · changement d'étage (carte passée au 1er) | Itinéraire |
 | 28 | Itinéraire · arrivée (« On y est » valide la présence) | Itinéraire |
+| 29 | Profs · recherche par nom + profs suivis | Profs |
+| 30 | Prof en cours : salle actuelle, itinéraire, prochain moment sans cours | Profs |
+| 31 | Prof entre deux cours : sans cours jusqu'à, dernier et prochain cours | Profs |
+| 32 | Prof sans cours aujourd'hui : prochain cours et semaine | Profs |
 
 ### Carte
 
@@ -54,6 +58,17 @@ Vue dézoomée : nombre de salles libres par bâtiment ; vue zoomée : chaque sa
 toucher une salle ouvre une fiche (état, prochain cours, « Détails », « J'y vais »).
 
 Ébauche : formes des bâtiments d'après la vue satellite, disposition des salles inventée. À refaire avec les vrais plans d'étage.
+
+### Profs
+
+Nouvel onglet « Profs » (barre d'onglets et menu de la vue PC). On cherche un prof par son nom tel qu'il apparaît dans Formadep (nom de famille en majuscules).
+La fiche dit, d'après l'emploi du temps : **où il a cours maintenant** (salle, bâtiment, jusqu'à quelle heure, itinéraire),
+sinon **jusqu'à quand il est sans cours** avec son dernier et son prochain cours, ou son **prochain jour de cours**.
+On peut suivre un prof (étoile) et demander une notification à la fin de son cours.
+Ce n'est pas une localisation en direct : un prof sans cours peut être au bureau, en réunion ou absent, et l'appli le dit.
+
+Données : colonne `classes.teacher` déjà remplie par le scraper. À traiter côté API : plusieurs profs dans une séance (« NOM1,NOM2 »),
+libellés qui ne sont pas des profs (« Autonomie FI2C », « ABSENCE »…), séances sans salle (GEA). Les maquettes utilisent des noms fictifs.
 
 ### Itinéraire
 
