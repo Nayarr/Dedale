@@ -2,14 +2,18 @@
   "name": "salles-resa",
   "private": true,
   "workspaces": [
-    "scraper"
+    "scraper",
+    "checks"
   ],
   "scripts": {
     "scrape": "npm run scrape -w scraper",
-    "test": "npm test -w scraper",
-    "typecheck": "npm run typecheck -w scraper",
+    "test": "npm test -w scraper && npm run test:e2e -w checks",
+    "typecheck": "npm run typecheck -w scraper && npm run typecheck -w checks",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db",
+    "test:unit": "npm test -w scraper",
+    "test:e2e": "npm run test:e2e -w checks",
+    "health": "npm run health -w checks"
   }
 }

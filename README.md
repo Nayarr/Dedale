@@ -24,10 +24,15 @@ Pré-requis : Node 22, Docker Desktop, Supabase CLI.
 npm install
 npm run db:start          # Supabase local (API http://127.0.0.1:55321, Studio http://127.0.0.1:55323)
 npm run db:reset          # réapplique migrations + seed
-npm run db:test           # tests SQL des règles
-npm test                  # tests du scraper
+npm run db:test           # tests SQL des règles (pgTAP)
+npm run test:unit         # tests du scraper (pages Formadep réelles)
+npm run test:e2e          # tests E2E de l'API comme le front : comptes, RLS, RPC, temps réel
+npm run health            # health check (local : lit `supabase status`)
 npm run scrape -- --dry-run   # scraper sans base, affiche le JSON
 ```
+
+Les tests E2E créent leurs propres comptes `e2e-…@etu.u-pec.fr` et une promo de test, puis suppriment tout.
+Après un `npm run db:reset`, redémarrer la pile (`supabase stop` puis `supabase start`) si le temps réel ne répond plus.
 
 Lancer le scraper sur la base locale (clés de `supabase status`) :
 
@@ -69,10 +74,26 @@ Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`, `live
 
 Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 
+## Health check
+
+`npm run health` vérifie que l'API répond et renvoie les données dont l'appli a besoin :
+
+| Vérification | Erreur si | Avertissement si |
+|---|---|---|
+| auth / rest | pas de HTTP 200 | réponse > 3 s |
+| RLS visiteur | un visiteur non connecté lit des salles | |
+| salles | moins de 40 salles actives | |
+| scraping | aucun scraping réussi depuis 50 h | dernier scraping en erreur |
+| cours à venir | aucun cours cette semaine et la suivante (si `HEALTH_SCHOOL_PERIOD=true`) | idem hors période de cours, ou un département vide |
+| salles reconnues | | moins de 70 % des séances reliées à une salle connue |
+| salles inconnues | | nouvelle salle vue dans Formadep, absente du catalogue |
+
+Le workflow `health.yml` le lance chaque matin de semaine et échoue (notification GitHub) en cas d'erreur.
+
 ## Mise en production (à faire)
 
 1. Créer le projet Supabase en région **Paris (eu-west-3)**, puis `supabase link --project-ref <ref>` et `supabase db push`, puis exécuter `supabase/seed.sql` une fois.
 2. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Dashboard > Authentication > Hooks), ou `supabase config push`.
 3. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure.
-4. GitHub : secrets `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` pour le workflow `scrape.yml`.
+4. GitHub : secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`, puis variable de dépôt `SCHEDULED_JOBS=true` pour activer le scraping et le health check planifiés (`HEALTH_SCHOOL_PERIOD=true` pendant les périodes de cours).
 5. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.

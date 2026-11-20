@@ -1,0 +1,28 @@
+name: Health check
+
+on:
+  schedule:
+    # chaque matin de semaine, après le scraping de 5h15 UTC
+    - cron: "45 5 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  health:
+    # actif une fois la prod configurée (variable de dépôt SCHEDULED_JOBS=true)
+    if: github.event_name != 'schedule' || vars.SCHEDULED_JOBS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run health
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # en période de cours, « aucune séance » devient une erreur (variable de dépôt, défaut : simple avertissement)
+          HEALTH_SCHOOL_PERIOD: ${{ vars.HEALTH_SCHOOL_PERIOD || 'false' }}
