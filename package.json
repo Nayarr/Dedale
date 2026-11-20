@@ -18,6 +18,11 @@
     "health": "npm run health -w checks",
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
-    "test:web": "npm test -w web"
+    "test:web": "npm test -w web",
+    "prod:link": "node --env-file=.env.prod tools/supabase-prod.mjs link",
+    "prod:push": "node --env-file=.env.prod tools/supabase-prod.mjs push",
+    "prod:scrape": "tsx --env-file=.env.prod scraper/src/index.ts",
+    "prod:health": "tsx --env-file=.env.prod checks/src/health.ts",
+    "prod:seed": "node --env-file=.env.prod tools/supabase-prod.mjs seed"
   }
 }

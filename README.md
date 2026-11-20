@@ -111,11 +111,21 @@ React + Vite, installable sur iPhone/Android (manifest + service worker) et util
 
 Hors ligne, la dernière liste reçue reste affichée avec son heure. Les rappels (valider sa présence, cours dans 10 min, salle libérée) sont des notifications locales : elles partent tant que l'appli est ouverte ou en arrière-plan récent.
 
-## Mise en production (à faire)
+## Mise en production
 
-1. Créer le projet Supabase en région **Paris (eu-west-3)**, puis `supabase link --project-ref <ref>` et `supabase db push`, puis exécuter `supabase/seed.sql` une fois.
-2. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Dashboard > Authentication > Hooks), ou `supabase config push`.
-3. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure.
-4. GitHub : secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`, puis variable de dépôt `SCHEDULED_JOBS=true` pour activer le scraping et le health check planifiés (`HEALTH_SCHOOL_PERIOD=true` pendant les périodes de cours).
-5. Héberger `web/dist` (build statique, ex. Vercel ou Netlify, ou Supabase Storage) avec `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, et ajouter son URL dans Auth > URL Configuration.
-6. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.
+Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
+
+| Où | Variables | Pour |
+|---|---|---|
+| `.env.prod` (copie de `.env.prod.example`, non versionné) | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | scripts `npm run prod:*` lancés depuis ton PC |
+| `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement) | build de l'appli |
+| GitHub > Settings > Secrets and variables > Actions | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ; variables `SCHEDULED_JOBS=true`, `HEALTH_SCHOOL_PERIOD` | scraping et health check planifiés |
+
+1. Créer le projet en région **Paris (eu-west-3)**, remplir `.env.prod`.
+2. `npm run prod:link`, puis `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
+3. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Authentication > Hooks), ou `supabase config push`.
+4. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure. Dans le modèle d'e-mail « Magic Link », afficher le code `{{ .Token }}` (l'appli se connecte par code à 6 chiffres).
+5. `npm run prod:scrape` pour une première récupération des emplois du temps, puis `npm run prod:health`.
+6. Héberger `web/dist` (build statique, ex. Vercel ou Netlify) avec `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, et ajouter son URL dans Authentication > URL Configuration.
+7. GitHub : secrets et variables ci-dessus pour activer le scraping et le health check planifiés.
+8. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.
