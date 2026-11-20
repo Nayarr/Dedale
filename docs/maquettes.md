@@ -10,7 +10,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Pistes v2 | Les 3 variantes de Campus clair (A Campus vivant · retenue, B Focus, C Verre) |
 | Composants | Icônes, Pastille, Bouton, Puce, Avatar, Barre d'état, Ligne salle, Barre d'onglets, Champ, Mode de présence, Bannière, Créneau |
 | Écrans – mobile | 32 écrans (390 × 844) répartis en 5 parcours |
-| Écran – desktop | Vue PC 1440 × 900 (filtres · liste · détail) |
+| Écran – desktop | 26 vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile |
 
 ## Écrans mobile
 
@@ -48,6 +48,27 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 30 | Prof en cours : salle actuelle, itinéraire, prochain moment sans cours | Profs |
 | 31 | Prof entre deux cours : sans cours jusqu'à, dernier et prochain cours | Profs |
 | 32 | Prof sans cours aujourd'hui : prochain cours et semaine | Profs |
+
+## Vues PC (≥ 1024 px)
+
+Même découpage partout : **barre latérale** (navigation Salles / Carte / Profs / Moi, filtres de créneau, bâtiment et étage), **contenu** au centre, **détail** à droite (400 px).
+Les feuilles mobiles (créneau, J'y vais, prolonger, signaler) deviennent des **fenêtres centrées** sur un voile ; les rappels deviennent des **notifications du navigateur** en haut à droite.
+
+| Vue | Correspond à | Disposition |
+|---|---|---|
+| D01–D03 | 01–03 accès | identité visuelle à gauche, formulaire à droite |
+| D05 | 05 + 10 | grille de salles, salle partagée en détail |
+| D06 | 06 | fenêtre « Quand ? » |
+| D07 | 07 | aucune salle libre, sans panneau de détail |
+| D24 | 24 | hors ligne : bannière + « Réessayer » |
+| D09, D11, D12 | 09, 11, 12 | fiche salle (libre, ne pas déranger, cours) à droite |
+| D13, D17 | 13, 17 | fenêtres « J'y vais » et « Que se passe-t-il ? » |
+| D14 | 14 | présence à valider en tête de liste |
+| D15, D16, D18 | 15, 16, 18 | ma présence au centre, fenêtre « Prolonger », notifications |
+| D23 | 23 | réglages au centre |
+| D19, D20, D22 | 19, 20, 22 | carte plein écran, fiche de la salle touchée à droite |
+| D25, D26, D28 | 25, 26, 28 | carte au centre, étapes du trajet à droite |
+| D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
 
 ### Carte
 
