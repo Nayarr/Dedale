@@ -1,5 +1,7 @@
 # Maquettes (Figma)
 
+L'appli s'appelle **Dédale**. Logo : le labyrinthe crétois, un anneau par bâtiment (Info bleu, R&T violet, Chimie vert), la salle en citron vert au centre et un carré orange à l'écart comme la GEA, sur fond encre (composant « Icône/dedale » et « Logo Dédale / Tuile »). Les pistes explorées sont sur la page « Logo – pistes ».
+
 Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD6ynLd3GQPNKUoy). Style retenu : **Campus vivant** (évolution de Campus clair après une recherche Dribbble : plus de contraste, une couleur par bâtiment).
 
 ## Pages du fichier
@@ -7,6 +9,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Page | Contenu |
 |---|---|
 | Pistes de style | Les 3 pistes explorées (Campus clair, Signalétique, Terminal nuit) |
+| Logo – pistes | Pistes de logo (A à G) puis déclinaisons de B et G ; retenue : BG « labyrinthe des bâtiments » |
 | Pistes v2 | Les 3 variantes de Campus clair (A Campus vivant · retenue, B Focus, C Verre) |
 | Composants | Icônes, Pastille, Bouton, Puce, Avatar, Barre d'état, Ligne salle, Barre d'onglets, Champ, Mode de présence, Bannière, Créneau |
 | Écrans – mobile | 32 écrans (390 × 844) répartis en 5 parcours |
