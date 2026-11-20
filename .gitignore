@@ -5,3 +5,5 @@ node_modules/
 supabase/.branches
 supabase/.temp
 __pycache__/
+dist/
+dev-dist/

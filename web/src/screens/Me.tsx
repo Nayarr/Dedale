@@ -1,0 +1,171 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Bell, Building2, ChevronRight, Clock, Info, LogOut, Shield } from 'lucide-react'
+import { api } from '../lib/api'
+import { BUILDINGS, BUILDING_ORDER, initials } from '../lib/rooms'
+import { dayKey, fmtDay, fmtTime } from '../lib/time'
+import type { BuildingId, Presence } from '../lib/types'
+import { askPermission, cancelAll, notificationsSupported } from '../lib/notify'
+import { useAuth } from '../state/auth'
+import { useFilters } from '../state/filters'
+import { useSettings } from '../state/settings'
+import { useSite } from '../state/site'
+import { Sheet, useToast } from '../components/ui'
+
+/** Écran 23 : profil et réglages. */
+export function Me() {
+  const { session, profile, signOut } = useAuth()
+  const { myPresence } = useSite()
+  const { setBuilding } = useFilters()
+  const [settings, setSettings] = useSettings()
+  const [last, setLast] = useState<Presence | null>(null)
+  const [sheet, setSheet] = useState<null | 'privacy' | 'about'>(null)
+  const navigate = useNavigate()
+  const toast = useToast()
+
+  useEffect(() => {
+    if (session && !myPresence) api.myLastPresence(session.user.id).then(setLast).catch(() => {})
+  }, [session, myPresence])
+
+  const name = profile?.display_name ?? '…'
+
+  async function toggleNotifications(on: boolean) {
+    if (on && !(await askPermission())) {
+      toast(notificationsSupported() ? 'Notifications refusées dans les réglages du navigateur.' : "Ton navigateur ne gère pas les notifications. Installe l'appli sur l'écran d'accueil.")
+      return
+    }
+    if (!on) cancelAll('')
+    setSettings({ notifications: on })
+  }
+
+  return (
+    <main className="screen">
+      <div className="pad">
+        <h1 className="t-title">Moi</h1>
+      </div>
+      <div className="pad stack gap-16 mt-16">
+        <section className="card row gap-12">
+          <span className="avatar lg">{initials(name)}</span>
+          <span className="grow">
+            <span className="t-sub">{name}</span>
+            <br />
+            <span className="t-caption">Compte UPEC vérifié</span>
+          </span>
+          <Link to="/moi/pseudo" className="btn btn-secondary btn-sm">
+            Modifier
+          </Link>
+        </section>
+
+        <div className="list-card">
+        <Link to="/presence" className="list-item">
+          <Clock size={20} aria-hidden />
+          <span className="grow">
+            <span className="t-strong">{myPresence ? `Présence en ${myPresence.room_id}` : 'Aucune présence en cours'}</span>
+            <br />
+            <span className="t-caption">
+              {myPresence
+                ? `jusqu'à ${fmtTime(myPresence.effective_end)}`
+                : last
+                  ? `Dernière : ${last.room_id}, ${dayLabel(last.starts_at)} ${fmtTime(last.starts_at)}${
+                      last.end_reason === 'cancelled' ? ' (annulée)' : ` → ${fmtTime(last.ended_at ?? last.ends_at)}`
+                    }`
+                  : 'Pas encore de présence'}
+            </span>
+          </span>
+          <ChevronRight size={20} aria-hidden />
+        </Link>
+        </div>
+
+        <h2 className="t-h2 section-title" style={{ marginBottom: 0 }}>
+          Réglages
+        </h2>
+        <div className="list-card">
+          <label className="list-item">
+            <Bell size={20} aria-hidden />
+            <span className="grow">Notifications</span>
+            <input type="checkbox" role="switch" className="switch" checked={settings.notifications} onChange={(e) => void toggleNotifications(e.target.checked)} />
+          </label>
+          <label className="list-item">
+            <Clock size={20} aria-hidden />
+            <span className="grow">Me prévenir 10 min avant un cours</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              disabled={!settings.notifications}
+              checked={settings.classReminder}
+              onChange={(e) => setSettings({ classReminder: e.target.checked })}
+            />
+          </label>
+          <label className="list-item">
+            <Building2 size={20} aria-hidden />
+            <span className="grow">Bâtiment par défaut</span>
+            <select
+              value={settings.defaultBuilding ?? ''}
+              onChange={(e) => {
+                const b = (e.target.value || null) as BuildingId | null
+                setSettings({ defaultBuilding: b })
+                setBuilding(b)
+              }}
+              style={{ border: 0, background: 'none', fontWeight: 600, textAlign: 'right' }}
+            >
+              <option value="">Tous</option>
+              {BUILDING_ORDER.map((b) => (
+                <option key={b} value={b}>
+                  {BUILDINGS[b].short}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="list-item" onClick={() => setSheet('privacy')}>
+            <Shield size={20} aria-hidden />
+            <span className="grow">Données et confidentialité</span>
+            <ChevronRight size={20} aria-hidden />
+          </button>
+          <button className="list-item" onClick={() => setSheet('about')}>
+            <Info size={20} aria-hidden />
+            <span className="grow">À propos · source des emplois du temps</span>
+            <ChevronRight size={20} aria-hidden />
+          </button>
+        </div>
+
+        <button
+          className="btn btn-text"
+          style={{ color: 'var(--color-error-text)', justifyContent: 'flex-start', paddingLeft: 4 }}
+          onClick={async () => {
+            await signOut()
+            navigate('/', { replace: true })
+          }}
+        >
+          <LogOut size={20} aria-hidden /> Se déconnecter
+        </button>
+      </div>
+
+      <Sheet open={sheet === 'privacy'} onClose={() => setSheet(null)} title="Données et confidentialité">
+        <div className="stack gap-12">
+          <p style={{ margin: 0 }}>Ce que voient les autres étudiants : ton pseudo, la salle, l'horaire, la taille du groupe et ta note.</p>
+          <p style={{ margin: 0 }}>Ton adresse e-mail sert uniquement à te connecter. Elle n'est jamais affichée.</p>
+          <p style={{ margin: 0 }}>Les signalements sont visibles 1 h, sans ton nom.</p>
+        </div>
+      </Sheet>
+      <Sheet open={sheet === 'about'} onClose={() => setSheet(null)} title="À propos">
+        <div className="stack gap-12">
+          <p style={{ margin: 0 }}>
+            Les cours viennent des emplois du temps publics Formadep360 de l'IUT (Info, R&amp;T, Chimie, GEA), mis à jour plusieurs fois par jour.
+          </p>
+          <p style={{ margin: 0 }}>En période de blocus ou d'examens, ils peuvent ne pas refléter la réalité : fie-toi aussi aux signalements.</p>
+          <p className="t-caption" style={{ margin: 0 }}>
+            SallesResa · site de Vitry, 122 rue Paul Armangot.
+          </p>
+        </div>
+      </Sheet>
+    </main>
+  )
+}
+
+function dayLabel(d: string): string {
+  const today = dayKey(new Date())
+  const yesterday = dayKey(new Date(Date.now() - 86_400_000))
+  const k = dayKey(d)
+  return k === today ? "aujourd'hui" : k === yesterday ? 'hier' : fmtDay(d)
+}

@@ -11,6 +11,7 @@ supabase/
   tests/database/  tests pgTAP des règles (supabase test db)
   config.toml      config locale (hook d'inscription, ports 553xx)
 scraper/           Formadep -> Supabase (Node/TS), tests sur des pages Formadep réelles
+web/               appli React (PWA installable) : mobile + vue PC
 .github/workflows/ scrape.yml (planifié), ci.yml (tests)
 docs/              analyse de Formadep, plans
 tools/             prototype Python d'origine
@@ -29,7 +30,12 @@ npm run test:unit         # tests du scraper (pages Formadep réelles)
 npm run test:e2e          # tests E2E de l'API comme le front : comptes, RLS, RPC, temps réel
 npm run health            # health check (local : lit `supabase status`)
 npm run scrape -- --dry-run   # scraper sans base, affiche le JSON
+npm run dev               # appli sur http://localhost:5180
+npm run test:web          # tests de la logique d'affichage (heures de Paris, planning, listes)
 ```
+
+L'appli lit `web/.env.local` (non versionné) : copier `web/.env.example` et y mettre `API_URL` et `ANON_KEY` de `supabase status`.
+En local, les e-mails de connexion (code à 6 chiffres) arrivent dans Mailpit : http://127.0.0.1:55324.
 
 Les tests E2E créent leurs propres comptes `e2e-…@etu.u-pec.fr` et une promo de test, puis suppriment tout.
 Après un `npm run db:reset`, redémarrer la pile (`supabase stop` puis `supabase start`) si le temps réel ne répond plus.
@@ -90,10 +96,26 @@ Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 
 Le workflow `health.yml` le lance chaque matin de semaine et échoue (notification GitHub) en cas d'erreur.
 
+## Appli (web/)
+
+React + Vite, installable sur iPhone/Android (manifest + service worker) et utilisable sur PC (≥ 1024 px : filtres · liste · détail).
+
+| Écran | Route |
+|---|---|
+| Connexion, code, pseudo | (non connecté) |
+| Salles libres, créneau, aucune salle, présence à valider, hors ligne | `/` |
+| Fiche salle (libre, partagée, ne pas déranger, cours), J'y vais, signaler | `/salle/:id` |
+| Ma présence, prolonger, on part | `/presence` |
+| Moi, réglages | `/moi` |
+| Carte | `/carte` (en attente des plans d'étage) |
+
+Hors ligne, la dernière liste reçue reste affichée avec son heure. Les rappels (valider sa présence, cours dans 10 min, salle libérée) sont des notifications locales : elles partent tant que l'appli est ouverte ou en arrière-plan récent.
+
 ## Mise en production (à faire)
 
 1. Créer le projet Supabase en région **Paris (eu-west-3)**, puis `supabase link --project-ref <ref>` et `supabase db push`, puis exécuter `supabase/seed.sql` une fois.
 2. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Dashboard > Authentication > Hooks), ou `supabase config push`.
 3. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure.
 4. GitHub : secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`, puis variable de dépôt `SCHEDULED_JOBS=true` pour activer le scraping et le health check planifiés (`HEALTH_SCHOOL_PERIOD=true` pendant les périodes de cours).
-5. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.
+5. Héberger `web/dist` (build statique, ex. Vercel ou Netlify, ou Supabase Storage) avec `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, et ajouter son URL dans Auth > URL Configuration.
+6. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.
