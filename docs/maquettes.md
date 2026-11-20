@@ -10,7 +10,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Pistes v2 | Les 3 variantes de Campus clair (A Campus vivant · retenue, B Focus, C Verre) |
 | Composants | Icônes, Pastille, Bouton, Puce, Avatar, Barre d'état, Ligne salle, Barre d'onglets, Champ, Mode de présence, Bannière, Créneau |
 | Écrans – mobile | 32 écrans (390 × 844) répartis en 5 parcours |
-| Écran – desktop | 26 vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile |
+| Écran – desktop | 23 vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
 
 ## Écrans mobile
 
@@ -53,6 +53,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 
 Même découpage partout : **barre latérale** (navigation Salles / Carte / Profs / Moi, filtres de créneau, bâtiment et étage), **contenu** au centre, **détail** à droite (400 px).
 Les feuilles mobiles (créneau, J'y vais, prolonger, signaler) deviennent des **fenêtres centrées** sur un voile ; les rappels deviennent des **notifications du navigateur** en haut à droite.
+Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni écran de guidage, ni bouton « Itinéraire » sur les fiches.
 
 | Vue | Correspond à | Disposition |
 |---|---|---|
@@ -67,7 +68,6 @@ Les feuilles mobiles (créneau, J'y vais, prolonger, signaler) deviennent des **
 | D15, D16, D18 | 15, 16, 18 | ma présence au centre, fenêtre « Prolonger », notifications |
 | D23 | 23 | réglages au centre |
 | D19, D20, D22 | 19, 20, 22 | carte plein écran, fiche de la salle touchée à droite |
-| D25, D26, D28 | 25, 26, 28 | carte au centre, étapes du trajet à droite |
 | D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
 
 ### Carte
