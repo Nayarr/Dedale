@@ -7,3 +7,4 @@ supabase/.temp
 __pycache__/
 dist/
 dev-dist/
+*.tsbuildinfo
