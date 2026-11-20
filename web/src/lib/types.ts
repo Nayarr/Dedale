@@ -82,3 +82,39 @@ export interface Profile {
   display_name: string
   dnd_banned_until: string | null
 }
+
+export type TeacherState = 'class' | 'free' | 'off'
+
+export interface TeacherStatus {
+  name: string
+  status: TeacherState
+  room_id: string | null
+  room_label: string | null
+  building_id: BuildingId | null
+  floor: number | null
+  module: string | null
+  ends_at: string | null
+  last_room_label: string | null
+  last_ends_at: string | null
+  next_room_id: string | null
+  next_room_label: string | null
+  next_building_id: BuildingId | null
+  next_module: string | null
+  next_starts_at: string | null
+  free_from: string
+  free_until: string | null
+  departments: string[] | null
+  week_classes: number
+}
+
+export interface TeacherClass {
+  starts_at: string
+  ends_at: string
+  room_id: string | null
+  room_label: string | null
+  building_id: BuildingId | null
+  floor: number | null
+  module: string
+  kind: string | null
+  promos: string[]
+}
