@@ -1,0 +1,15 @@
+{
+  "name": "salles-resa",
+  "private": true,
+  "workspaces": [
+    "scraper"
+  ],
+  "scripts": {
+    "scrape": "npm run scrape -w scraper",
+    "test": "npm test -w scraper",
+    "typecheck": "npm run typecheck -w scraper",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db"
+  }
+}

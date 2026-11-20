@@ -1,0 +1,154 @@
+
+
+
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><meta charset="utf-8" /><title>
+	Formadep | Mon Prog
+    
+</title>
+
+    <script type="text/javascript" src="../Scripts/jquery-3.3.1.js"></script>
+    <script type="text/javascript" src="../Scripts/bootstrap.bundle.js"></script>
+    <script type="text/javascript" src="../Scripts/menu.js"></script>
+    <script type="text/javascript" src="../Scripts/bootstrap-select.min.js"></script>
+
+    <link href="../Content/bootstrap.min.css" rel="stylesheet" /><link href="../Content/fontawesome/css/all.css" rel="stylesheet" /><link href="../Content/stylesv3.css" rel="stylesheet" /><link href="../Content/bootstrap-select.min.css" rel="stylesheet" /><link href="../Content/Styles360.css" rel="stylesheet" /><link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/fr.js"></script>
+    <link rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/material_blue.css" />
+
+    <style type="text/css">
+
+/* CSS to change the GridLines color */
+.Grid a, .Grid th, .Grid td
+{
+    border-bottom:1px solid #808080;
+    border-left:none;
+    border-right:none;
+    border-top:none;
+    
+}
+
+.panelchoixprof {
+    background-color:lightgray;
+    margin-bottom:-20px;
+    border-radius: 6px;
+}
+
+.kleinpicker {
+    font-size: .9em;
+    max-width: 300px;
+}
+
+        </style>
+
+<script>
+    function CopieLien() {
+        var copyText = document.getElementById("txtabonnement");
+        copyText.select();
+        copyText.setSelectionRange(0, 99999); /* For mobile devices */
+        navigator.clipboard.writeText(copyText.value);
+    }
+</script>
+
+</head>
+<body id="bodycss">
+    <form method="post" action="./extra_edt?dep=32" id="form1">
+<div class="aspNetHidden">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__LASTFOCUS" id="__LASTFOCUS" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="yzkuTHTmf4FHkV0cy+k9enhzFE31AcWKgo2iLFE+mPgWVe7grDR+TiSmGG0irReMCMnXA0nhLXYYOLk2aaXH3R2ka2aZTqCe4/BLGK9PEdZ8eA4iexgm3JSyuZ8vMdBtR4hqJgeJ/Bx/bficSG96iqbdmEIDjaQLqjRJShYeVyvplklihrweHXbB7iik2uQ8sLcSKY/V2r2zsGXgr5KKSPhnP0u/yn95wZzpflgILC/47weTaWqVIdRViuwuhFnZAqLWGWhVoBtwY+i6n9OiRucVUy3u7+Z0ScM7wLeqvNYhHXVNsFh5vlXC9kCTFec2" />
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['form1'];
+if (!theForm) {
+    theForm = document.form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="3DAD7B1E" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="NqDPkvWRY6cZUivjvwzsKv3C68UGds/LMXCmslFo98hyDUO8K6uaVqVGXV5Vz8Fj/IiVfgpdPuN08jj/2jjS60KdfY+vzhy5EbNtjwqibv4wPVlBR7m3sjM6Lb+w1EMLo+uqNJkGIlB7a+Cs2PnwUQvqyGXuj/a+7sQIJ+Y6OiHxmfYm56PUbBAV+J60Aq90nIkD30UeuYdYwtCiHufUh2hwUOTiHluTcDWLPQCHcbo=" />
+</div>
+
+        <a "top" />
+
+        <h4>Emploi du temps par promotion<a class="btn" data-toggle="collapse" href="#collapseExample" role="button" aria-expanded="false" aria-controls="collapseExample">
+    <i class="fa fa-question-circle" ></i>
+  </a></h4>
+
+<div class="collapse" id="collapseExample">
+  <div class="card card-body" style="background-color:#d7ffb8">
+      <p class="card-text"><span class="badge badge-pill badge-dark">Présentation</span><br /><br />
+      Cette page vous permet de consulter les emplois du temps de toutes les promotions du département. </p>
+<p class="card-text"><span class="badge badge-pill badge-dark">Mode d'emploi</span><br /><br />Vous pouvez :</p>
+		<ul>
+		  <li> Consulter les emplois du temps du département : choisissez une promotion pour afficher l'emploi du temps. Les semaines sur fond foncé comportent des séances. <strong>Attention</strong>, certaines semaines peuvent ne pas être accessibles en fonction des choix effectués par la direction des études</li>
+		  <li>Repérer facilement vos enseignements : ils figurent sur un fond rouge foncé très distinct des autres.</li>
+
+	  </ul>
+            <br /> 
+  </div>
+</div>
+
+<label for="modpromo" style="margin:10px" >Choisissez une promotion pour afficher l'emploi du temps&nbsp;&nbsp;</label>
+                  <select name="modpromo" onchange="javascript:setTimeout(&#39;__doPostBack(\&#39;modpromo\&#39;,\&#39;\&#39;)&#39;, 0)" id="modpromo" class="selectpicker" data-style="btn-secondary pet" data-size="10">
+	<option selected="selected" value="59">BUT Info 1</option>
+	<option value="73">BUT Info FA2</option>
+	<option value="72">BUT Info FA3</option>
+	<option value="60">BUT Info FI2</option>
+	<option value="61">BUT Info FI3</option>
+
+</select>
+
+
+        
+
+
+        <div id="paneledt">
+	
+            
+
+
+        <div>
+           <iframe id="frameedt" style="border:none;width:100%;height:800px;margin:0px"></iframe>
+        </div>
+
+</div>
+        
+
+            
+       
+                
+
+
+        
+        
+        
+        
+        
+        
+        
+        <span id="labeltry"></span>
+
+                      
+
+
+    </form>
+</body>
+</html>
