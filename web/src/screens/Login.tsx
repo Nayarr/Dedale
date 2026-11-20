@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ChevronLeft, DoorOpen, Mail } from 'lucide-react'
+import { ChevronLeft, Mail } from 'lucide-react'
+import { Logo } from '../components/Logo'
 import { supabase, configured } from '../lib/supabase'
 import { errorMessage } from '../lib/api'
 import { Banner, Shapes } from '../components/ui'
@@ -63,8 +64,11 @@ export function Login() {
     <main className="screen no-tabs" style={{ paddingTop: 0 }}>
       <section className="auth-hero">
         <Shapes variant="auth" />
-        <div className="logo" aria-hidden>
-          <DoorOpen size={30} strokeWidth={2.2} />
+        <div className="row gap-12">
+          <span style={{ borderRadius: 16, boxShadow: '0 0 0 1px rgb(255 255 255 / .18)' }}>
+            <Logo size={64} />
+          </span>
+          <span className="t-title">Dédale</span>
         </div>
         <h1 className="t-display" style={{ marginTop: 20 }}>
           Trouve une salle libre à l'IUT.

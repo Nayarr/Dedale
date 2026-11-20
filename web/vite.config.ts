@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'SallesResa · IUT Créteil-Vitry',
-        short_name: 'SallesResa',
+        name: 'Dédale · IUT Créteil-Vitry',
+        short_name: 'Dédale',
         description: 'Trouve une salle libre sur le site de Vitry.',
         lang: 'fr',
         start_url: '/',

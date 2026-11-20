@@ -51,7 +51,7 @@ export function InstallSheet() {
       ]
 
   return (
-    <Sheet open={open} onClose={close} title="Ajoute SallesResa à ton écran d'accueil">
+    <Sheet open={open} onClose={close} title="Ajoute Dédale à ton écran d'accueil">
       <ol className="stack gap-8" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {steps.map(({ Icon, text }) => (
           <li key={text} className="card row gap-12" style={{ padding: 14 }}>
