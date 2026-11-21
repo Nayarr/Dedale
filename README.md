@@ -1,6 +1,6 @@
 # Dédale
 
-(dépôt `SallesResa`) PWA pour trouver une salle libre à l'IUT Créteil-Vitry (site de Vitry, 122 rue Paul Armangot) : emplois du temps récupérés sur Formadep360, présences « j'y vais » et signalements entre étudiants.
+PWA pour trouver une salle libre à l'IUT Créteil-Vitry (site de Vitry, 122 rue Paul Armangot) : emplois du temps récupérés sur Formadep360, présences « j'y vais » et signalements entre étudiants.
 
 ## Organisation
 
