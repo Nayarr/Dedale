@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom'
-import { DoorOpen, GraduationCap, List, Map, User } from 'lucide-react'
+import { GraduationCap, List, Map, User } from 'lucide-react'
+import { Logo } from './components/Logo'
 import { AuthProvider, useAuth } from './state/auth'
 import { SiteProvider, useSite } from './state/site'
 import { FiltersProvider, durationLabel, useFilters } from './state/filters'
@@ -129,12 +130,10 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="row gap-12">
-        <span className="logo" style={{ width: 40, height: 40, borderRadius: 12 }} aria-hidden>
-          <DoorOpen size={22} />
-        </span>
+        <Logo size={40} />
         <span>
           <span className="t-code" style={{ fontSize: 18 }}>
-            SallesResa
+            Dédale
           </span>
           <br />
           <span className="t-caption">IUT · site de Vitry</span>
