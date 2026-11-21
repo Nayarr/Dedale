@@ -1,0 +1,137 @@
+# Maquettes (Figma)
+
+L'appli s'appelle **Dédale**. Logo : le labyrinthe crétois, un anneau par bâtiment (Info bleu, R&T violet, Chimie vert), la salle en citron vert au centre et un carré orange à l'écart comme la GEA, sur fond encre (composant « Icône/dedale » et « Logo Dédale / Tuile »). Les pistes explorées sont sur la page « Logo – pistes ».
+
+Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD6ynLd3GQPNKUoy). Style retenu : **Campus vivant** (évolution de Campus clair après une recherche Dribbble : plus de contraste, une couleur par bâtiment).
+
+## Pages du fichier
+
+| Page | Contenu |
+|---|---|
+| Pistes de style | Les 3 pistes explorées (Campus clair, Signalétique, Terminal nuit) |
+| Logo – pistes | Pistes de logo (A à G) puis déclinaisons de B et G ; retenue : BG « labyrinthe des bâtiments » |
+| Pistes v2 | Les 3 variantes de Campus clair (A Campus vivant · retenue, B Focus, C Verre) |
+| Composants | Icônes, Pastille, Bouton, Puce, Avatar, Barre d'état, Ligne salle, Barre d'onglets, Champ, Mode de présence, Bannière, Créneau |
+| Écrans – mobile | 32 écrans (390 × 844) répartis en 5 parcours |
+| Écran – desktop | 23 vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
+
+## Écrans mobile
+
+| # | Écran | Parcours |
+|---|---|---|
+| 01 | Connexion (e-mail UPEC) | Accès |
+| 02 | Code de vérification | Accès |
+| 03 | Choisir un pseudo | Accès |
+| 04 | Installer l'application (PWA) | Accès |
+| 05 | Salles libres maintenant (+ bannière blocus) | Trouver une salle |
+| 06 | Choisir un créneau | Trouver une salle |
+| 07 | Aucune salle libre | Trouver une salle |
+| 08 | Chargement | Trouver une salle |
+| 09 | Salle libre | Salle |
+| 10 | Salle partagée (rejoindre) | Salle |
+| 11 | Ne pas déranger (+ « personne ici ») | Salle |
+| 12 | Cours en cours | Salle |
+| 13 | Feuille « J'y vais » | Salle |
+| 14 | Présence à valider | Ma présence |
+| 15 | Présence en cours (prolonger / on part) | Ma présence |
+| 16 | Prolonger | Ma présence |
+| 17 | Signaler une salle | Ma présence |
+| 18 | Notifications | Ma présence |
+| 19 | Carte · vue d'ensemble du site | Carte |
+| 20 | Carte · zoom RDC | Carte |
+| 21 | Carte · zoom 1er étage | Carte |
+| 22 | Carte · salle touchée (fiche en bas) | Carte |
+| 23 | Moi (profil, réglages) | Profil et erreurs |
+| 24 | Hors ligne | Profil et erreurs |
+| 25 | Itinéraire · aperçu (durée, distance, étapes) | Itinéraire |
+| 26 | Itinéraire · guidage au RDC (étape 2/4) | Itinéraire |
+| 27 | Itinéraire · changement d'étage (carte passée au 1er) | Itinéraire |
+| 28 | Itinéraire · arrivée (« On y est » valide la présence) | Itinéraire |
+| 29 | Profs · recherche par nom + profs suivis | Profs |
+| 30 | Prof en cours : salle actuelle, itinéraire, prochain moment sans cours | Profs |
+| 31 | Prof entre deux cours : sans cours jusqu'à, dernier et prochain cours | Profs |
+| 32 | Prof sans cours aujourd'hui : prochain cours et semaine | Profs |
+
+## Vues PC (≥ 1024 px)
+
+Même découpage partout : **barre latérale** (navigation Salles / Carte / Profs / Moi, filtres de créneau, bâtiment et étage), **contenu** au centre, **détail** à droite (400 px).
+Les feuilles mobiles (créneau, J'y vais, prolonger, signaler) deviennent des **fenêtres centrées** sur un voile ; les rappels deviennent des **notifications du navigateur** en haut à droite.
+Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni écran de guidage, ni bouton « Itinéraire » sur les fiches.
+
+| Vue | Correspond à | Disposition |
+|---|---|---|
+| D01–D03 | 01–03 accès | identité visuelle à gauche, formulaire à droite |
+| D05 | 05 + 10 | grille de salles, salle partagée en détail |
+| D06 | 06 | fenêtre « Quand ? » |
+| D07 | 07 | aucune salle libre, sans panneau de détail |
+| D24 | 24 | hors ligne : bannière + « Réessayer » |
+| D09, D11, D12 | 09, 11, 12 | fiche salle (libre, ne pas déranger, cours) à droite |
+| D13, D17 | 13, 17 | fenêtres « J'y vais » et « Que se passe-t-il ? » |
+| D14 | 14 | présence à valider en tête de liste |
+| D15, D16, D18 | 15, 16, 18 | ma présence au centre, fenêtre « Prolonger », notifications |
+| D23 | 23 | réglages au centre |
+| D19, D20, D22 | 19, 20, 22 | carte plein écran, fiche de la salle touchée à droite |
+| D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
+
+### Carte
+
+Une seule grande carte, navigable comme Google Maps (déplacer, zoomer), sans changer d'écran entre bâtiments :
+R&T, Info et Chimie sont regroupés autour de la cour, la GEA est à l'écart.
+Seul contrôle : le **sélecteur d'étage** (RDC / 1er), flottant à droite avec le bouton « me localiser ».
+Vue dézoomée : nombre de salles libres par bâtiment ; vue zoomée : chaque salle colorée selon son état ;
+toucher une salle ouvre une fiche (état, prochain cours, « Détails », « J'y vais »).
+
+Ébauche : formes des bâtiments d'après la vue satellite, disposition des salles inventée. À refaire avec les vrais plans d'étage.
+
+### Profs
+
+Nouvel onglet « Profs » (barre d'onglets et menu de la vue PC). On cherche un prof par son nom tel qu'il apparaît dans Formadep (nom de famille en majuscules).
+La fiche dit, d'après l'emploi du temps : **où il a cours maintenant** (salle, bâtiment, jusqu'à quelle heure, itinéraire),
+sinon **jusqu'à quand il est sans cours** avec son dernier et son prochain cours, ou son **prochain jour de cours**.
+On peut suivre un prof (étoile) et demander une notification à la fin de son cours.
+Ce n'est pas une localisation en direct : un prof sans cours peut être au bureau, en réunion ou absent, et l'appli le dit.
+
+Données : colonne `classes.teacher` déjà remplie par le scraper. À traiter côté API : plusieurs profs dans une séance (« NOM1,NOM2 »),
+libellés qui ne sont pas des profs (« Autonomie FI2C », « ABSENCE »…), séances sans salle (GEA). Les maquettes utilisent des noms fictifs.
+
+### Itinéraire
+
+Accessible via « Itinéraire » sur la fiche d'une salle (carte) ou après « J'y vais ».
+Guidage **étape par étape** (« Précédent » / « Suivant ») plutôt que suivi GPS : en intérieur le GPS n'est pas
+assez précis, surtout pour l'étage. À chaque étape la carte se recentre et bascule d'étage automatiquement
+(l'étage de destination est signalé en pointillé sur le sélecteur). À l'arrivée, « On y est » valide la présence.
+Les plans devront fournir, en plus des salles : entrées, escaliers/ascenseurs et couloirs (graphe de circulation).
+
+## Tokens
+
+Les couleurs sont des variables Figma (collection « Couleurs », mode « Clair ») avec leur nom CSS, à reprendre tel quel dans le front :
+
+| Variable | CSS | Valeur |
+|---|---|---|
+| fond/page | `--color-bg-page` | #F4F1EA |
+| fond/surface | `--color-bg-surface` | #FFFFFF |
+| fond/surface-2 | `--color-bg-surface-2` | #EAE6DC |
+| fond/encre | `--color-bg-ink` | #141414 |
+| texte/principal | `--color-text-primary` | #141414 |
+| texte/secondaire | `--color-text-secondary` | #6B675E |
+| bordure/defaut | `--color-border-default` | #E6E1D6 |
+| action/principal · action/sur-principal | `--color-action-primary` · `--color-action-on-primary` | #141414 · #D4F56A |
+| accent/citron | `--color-accent-lime` | #D4F56A |
+| batiment/info (+ fond) | `--color-building-info` | #2F6BFF / #E3ECFF |
+| batiment/rt (+ fond) | `--color-building-rt` | #7B5CFF / #ECE7FF |
+| batiment/chimie (+ fond) | `--color-building-chimie` | #00A06A / #DDF5EC |
+| batiment/gea (+ fond) | `--color-building-gea` | #FF7A1A / #FFEBDC |
+| etat/libre (+ fond) | `--color-state-free` | #0E8A5F / #DDF5EC |
+| etat/partagee (+ fond) | `--color-state-shared` | #B86E00 / #FFF0CF |
+| etat/dnd (+ fond) | `--color-state-dnd` | #E0452B / #FFE3DC |
+| etat/cours (+ fond) | `--color-state-class` | #6B675E / #EAE6DC |
+| etat/signalee (+ fond) | `--color-state-reported` | #7B5CFF / #ECE7FF |
+| alerte/fond · alerte/texte | `--color-warning-bg` · `--color-warning-text` | #FFF0CF · #7A4A00 |
+
+Signature visuelle : boutons principaux en pilule noire au texte citron, barre d'onglets noire flottante (onglet actif citron),
+cartes « héros » noires ou à la couleur du bâtiment avec formes géométriques (cercles, carré incliné),
+bâtiments colorés sur la carte, repère vertical coloré selon l'état sur chaque ligne de salle.
+
+Typo : **Bricolage Grotesque** (titres, codes de salle) + **Inter** (texte). 13 styles de texte : Affichage 36, Titre 28, Code salle XL 44, Intertitre 20, Code salle 20, Sous-titre 17, Corps 15, Corps fort 15, Bouton 16, Légende 13, Légende forte 13, Étiquette 12, Petit 11.
+
+Correspondance avec l'API : les 5 états affichés suivent `room_status().status` (`free`, `shared`, `dnd`, `occupied` → « Signalée », `class` → « En cours »).
