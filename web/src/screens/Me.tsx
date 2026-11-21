@@ -155,7 +155,7 @@ export function Me() {
           </p>
           <p style={{ margin: 0 }}>En période de blocus ou d'examens, ils peuvent ne pas refléter la réalité : fie-toi aussi aux signalements.</p>
           <p className="t-caption" style={{ margin: 0 }}>
-            SallesResa · site de Vitry, 122 rue Paul Armangot.
+            Dédale · site de Vitry, 122 rue Paul Armangot.
           </p>
         </div>
       </Sheet>
