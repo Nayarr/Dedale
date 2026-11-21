@@ -20,6 +20,19 @@ jobs:
       - run: npx vitest run test/health.test.ts
         working-directory: checks
 
+  # Front (PWA) : logique d'affichage et build de production
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:web
+      - run: npm run build
+
   # Base Supabase complète : tests SQL des règles puis tests E2E de l'API (auth, RLS, RPC, temps réel)
   database:
     runs-on: ubuntu-latest

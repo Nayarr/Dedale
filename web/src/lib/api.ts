@@ -1,0 +1,92 @@
+import { supabase } from './supabase'
+import { atParis } from './time'
+import { DAY_END, DAY_START } from './rooms'
+import type { Announcement, ClassRow, FreeRoom, LivePresence, Presence, PresenceMode, Profile, Report, Room, RoomStatus } from './types'
+
+/** Message lisible à partir d'une erreur Supabase (les fonctions SQL lèvent des messages en français). */
+export function errorMessage(e: unknown): string {
+  if (!e) return 'Erreur inconnue'
+  if (typeof e === 'string') return e
+  const m = (e as { message?: string }).message
+  if (m && /fetch|network|Failed to/i.test(m)) return 'Connexion impossible. Vérifie ta connexion internet.'
+  return m ?? 'Erreur inconnue'
+}
+
+async function run<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
+  const { data, error } = await p
+  if (error) throw new Error(errorMessage(error))
+  return data as T
+}
+
+export const api = {
+  rooms: () => run<Room[]>(supabase.from('rooms').select('id,building_id,floor,label,bookable').eq('active', true).order('id')),
+
+  roomStatus: (at?: Date) => run<RoomStatus[]>(supabase.rpc('room_status', at ? { p_at: at.toISOString() } : {})),
+
+  freeRooms: (from: Date, to: Date) =>
+    run<FreeRoom[]>(supabase.rpc('free_rooms', { p_from: from.toISOString(), p_to: to.toISOString() })),
+
+  livePresences: () => run<LivePresence[]>(supabase.from('live_presences').select('*').order('starts_at')),
+
+  activeReports: () =>
+    run<Report[]>(
+      supabase.from('reports').select('id,room_id,kind,note,created_at,expires_at').gt('expires_at', new Date().toISOString()),
+    ),
+
+  announcements: async () => {
+    const now = new Date().toISOString()
+    const rows = await run<Announcement[]>(
+      supabase.from('announcements').select('*').lte('starts_at', now).or(`ends_at.is.null,ends_at.gt.${now}`).order('starts_at', { ascending: false }),
+    )
+    return rows
+  },
+
+  /** Séances d'une journée (toutes salles, ou une seule). */
+  dayClasses: async (day: string, roomId?: string) => {
+    let q = supabase
+      .from('classes')
+      .select('id,room_id,starts_at,ends_at,module,kind,cancelled,promos(name)')
+      .not('room_id', 'is', null)
+      .lt('starts_at', atParis(day, DAY_END).toISOString())
+      .gt('ends_at', atParis(day, DAY_START).toISOString())
+      .order('starts_at')
+    if (roomId) q = q.eq('room_id', roomId)
+    type Row = ClassRow & { promos: { name: string } | null }
+    const rows = await run<Row[]>(q as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>)
+    return rows.map(({ promos, ...c }) => ({ ...c, promo_name: promos?.name ?? null }))
+  },
+
+  profile: (id: string) => run<Profile>(supabase.from('profiles').select('id,display_name,dnd_banned_until').eq('id', id).single()),
+
+  setDisplayName: (id: string, name: string) =>
+    run<Profile>(supabase.from('profiles').update({ display_name: name }).eq('id', id).select('id,display_name,dnd_banned_until').single()),
+
+  /** Présence en cours ou à venir de l'utilisateur. */
+  myLivePresence: async (uid: string) => {
+    const rows = await run<LivePresence[]>(supabase.from('live_presences').select('*').eq('user_id', uid).order('starts_at').limit(1))
+    return rows[0] ?? null
+  },
+
+  myLastPresence: async (uid: string) => {
+    const rows = await run<Presence[]>(supabase.from('presences').select('*').eq('user_id', uid).order('starts_at', { ascending: false }).limit(1))
+    return rows[0] ?? null
+  },
+
+  startPresence: (a: { roomId: string; mode: PresenceMode; endsAt: Date; startsAt?: Date; groupSize: number; note?: string }) =>
+    run<Presence>(
+      supabase.rpc('start_presence', {
+        p_room_id: a.roomId,
+        p_mode: a.mode,
+        p_ends_at: a.endsAt.toISOString(),
+        p_starts_at: a.startsAt?.toISOString() ?? null,
+        p_group_size: a.groupSize,
+        p_note: a.note?.trim() || null,
+      }),
+    ),
+
+  checkIn: (id: string) => run<Presence>(supabase.rpc('check_in', { p_presence_id: id })),
+  leave: (id: string) => run<Presence>(supabase.rpc('leave_presence', { p_presence_id: id })),
+  extend: (id: string, endsAt: Date) => run<Presence>(supabase.rpc('extend_presence', { p_presence_id: id, p_ends_at: endsAt.toISOString() })),
+  report: (roomId: string, kind: 'occupied' | 'empty', note?: string) =>
+    run<Report>(supabase.rpc('report_room', { p_room_id: roomId, p_kind: kind, p_note: note?.trim() || null })),
+}
