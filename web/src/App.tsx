@@ -1,0 +1,204 @@
+import { useState } from 'react'
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom'
+import { DoorOpen, GraduationCap, List, Map, User } from 'lucide-react'
+import { AuthProvider, useAuth } from './state/auth'
+import { SiteProvider, useSite } from './state/site'
+import { FiltersProvider, durationLabel, useFilters } from './state/filters'
+import { useDesktop } from './state/hooks'
+import { TabBar, ToastProvider } from './components/ui'
+import { InstallSheet } from './components/InstallSheet'
+import { SlotSheet } from './components/SlotSheet'
+import { Login } from './screens/Login'
+import { Pseudo, onboardedKey } from './screens/Pseudo'
+import { Home, BuildingChips } from './screens/Home'
+import { Room } from './screens/Room'
+import { Presence } from './screens/Presence'
+import { Me } from './screens/Me'
+import { MapSoon } from './screens/MapSoon'
+import { Teachers } from './screens/Teachers'
+import { Teacher } from './screens/Teacher'
+import { initials } from './lib/rooms'
+import { fmtTime } from './lib/time'
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  )
+}
+
+function Gate() {
+  const { ready, session } = useAuth()
+  if (!ready) return <div className="screen" aria-busy="true" />
+  if (!session) return <Login />
+  let onboarded = true
+  try {
+    onboarded = localStorage.getItem(onboardedKey(session.user.id)) === '1'
+  } catch {
+    /* stockage indisponible : on ne redemande pas le pseudo */
+  }
+  return (
+    <SiteProvider>
+      <FiltersProvider>{onboarded ? <Shell /> : <Pseudo />}</FiltersProvider>
+    </SiteProvider>
+  )
+}
+
+function Shell() {
+  const desktop = useDesktop()
+  return (
+    <>
+      {desktop ? <DesktopLayout /> : <MobileLayout />}
+      <InstallSheet />
+    </>
+  )
+}
+
+function MobileLayout() {
+  const { pathname } = useLocation()
+  const withTabs = !pathname.startsWith('/salle/') && pathname !== '/moi/pseudo'
+  return (
+    <>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/salle/:id" element={<Room key={pathname} />} />
+        <Route path="/presence" element={<Presence />} />
+        <Route path="/carte" element={<MapSoon />} />
+        <Route path="/profs" element={<Teachers />} />
+        <Route path="/profs/:name" element={<Teacher key={pathname} />} />
+        <Route path="/moi" element={<Me />} />
+        <Route path="/moi/pseudo" element={<Pseudo editing />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {withTabs && <TabBar />}
+    </>
+  )
+}
+
+function DesktopLayout() {
+  const room = useMatch('/salle/:id')
+  const prof = useMatch('/profs/:name')
+  const { pathname } = useLocation()
+  return (
+    <div className={`desktop ${room || prof ? '' : 'no-detail'}`}>
+      <Sidebar />
+      <div className="desktop-main">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/salle/:id" element={<Home />} />
+          <Route path="/presence" element={<Presence />} />
+          <Route path="/carte" element={<MapSoon />} />
+          <Route path="/profs" element={<Teachers />} />
+          <Route path="/profs/:name" element={<Teachers />} />
+          <Route path="/moi" element={<Me />} />
+          <Route path="/moi/pseudo" element={<Pseudo editing />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+      {(room || prof) && (
+        <aside className="desktop-detail" aria-label={room ? 'Détail de la salle' : 'Fiche du prof'}>
+          <Routes>
+            <Route path="/salle/:id" element={<Room key={pathname} />} />
+            <Route path="/profs/:name" element={<Teacher key={pathname} />} />
+          </Routes>
+        </aside>
+      )}
+    </div>
+  )
+}
+
+function Sidebar() {
+  const { profile } = useAuth()
+  const { myPresence } = useSite()
+  const { slot, setSlot, building, setBuilding, floor, setFloor } = useFilters()
+  const [sheet, setSheet] = useState(false)
+  const nav = [
+    { to: '/', label: 'Salles', Icon: List, end: true },
+    { to: '/carte', label: 'Carte', Icon: Map, end: false },
+    { to: '/profs', label: 'Profs', Icon: GraduationCap, end: false },
+    { to: '/moi', label: 'Moi', Icon: User, end: false },
+  ]
+  const { pathname } = useLocation()
+  // les filtres de salles n'ont pas de sens sur les écrans des profs
+  const roomFilters = !pathname.startsWith('/profs')
+  return (
+    <aside className="sidebar">
+      <div className="row gap-12">
+        <span className="logo" style={{ width: 40, height: 40, borderRadius: 12 }} aria-hidden>
+          <DoorOpen size={22} />
+        </span>
+        <span>
+          <span className="t-code" style={{ fontSize: 18 }}>
+            SallesResa
+          </span>
+          <br />
+          <span className="t-caption">IUT · site de Vitry</span>
+        </span>
+      </div>
+      <nav className="stack gap-4" aria-label="Navigation principale">
+        {nav.map(({ to, label, Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive || (to === '/' && pathname.startsWith('/salle/')) ? 'active' : '')}>
+            <Icon size={20} aria-hidden /> {label}
+          </NavLink>
+        ))}
+      </nav>
+      {roomFilters && (
+        <>
+          <div className="stack gap-8">
+            <span className="t-caption t-strong">Créneau</span>
+            <div className="segmented">
+              <button aria-pressed={slot.mode === 'now'} onClick={() => setSlot({ ...slot, mode: 'now' })}>
+                Maintenant
+              </button>
+              <button aria-pressed={slot.mode === 'later'} onClick={() => setSheet(true)}>
+                {slot.mode === 'later' ? `${slot.from} → ${slot.to}` : 'Plus tard'}
+              </button>
+            </div>
+            {slot.mode === 'now' && (
+              <div className="chips" role="group" aria-label="Durée">
+                {[30, 60, 120, 180].map((m) => (
+                  <button key={m} className="chip" aria-pressed={slot.duration === m} onClick={() => setSlot({ ...slot, duration: m })}>
+                    {durationLabel(m)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="stack gap-8">
+            <span className="t-caption t-strong">Bâtiments</span>
+            <BuildingChips value={building} onChange={setBuilding} />
+          </div>
+          <div className="stack gap-8">
+            <span className="t-caption t-strong">Étage</span>
+            <div className="chips" role="group" aria-label="Étage">
+              {[
+                { v: null, l: 'Tous' },
+                { v: 0, l: 'RDC' },
+                { v: 1, l: '1er' },
+              ].map(({ v, l }) => (
+                <button key={l} className="chip" aria-pressed={floor === v} onClick={() => setFloor(v)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      <div className="spacer" />
+      <NavLink to="/moi" className="row gap-12" style={{ textDecoration: 'none' }}>
+        <span className="avatar">{initials(profile?.display_name ?? '?')}</span>
+        <span>
+          <span className="t-strong">{profile?.display_name ?? '…'}</span>
+          <br />
+          <span className="t-caption">{myPresence ? `En ${myPresence.room_id} jusqu'à ${fmtTime(myPresence.effective_end)}` : 'Aucune présence en cours'}</span>
+        </span>
+      </NavLink>
+      <SlotSheet open={sheet} onClose={() => setSheet(false)} />
+    </aside>
+  )
+}

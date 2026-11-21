@@ -5,6 +5,7 @@ on:
   pull_request:
 
 jobs:
+  # Tests sans base : scraper (sur des pages Formadep réelles) et logique du health check
   scraper:
     runs-on: ubuntu-latest
     steps:
@@ -15,14 +16,40 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:unit
+      - run: npx vitest run test/health.test.ts
+        working-directory: checks
 
-  database:
+  # Front (PWA) : logique d'affichage et build de production
+  web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:web
+      - run: npm run build
+
+  # Base Supabase complète : tests SQL des règles puis tests E2E de l'API (auth, RLS, RPC, temps réel)
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
-      - run: supabase db start
-      - run: supabase test db
+          version: 2.95.4  # même version qu'en local (la v3 refuse [inbucket] dans config.toml)
+      - name: Démarrer Supabase
+        run: supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor
+      - name: Tests SQL (pgTAP)
+        run: supabase test db
+      - run: npm ci
+      - name: Tests E2E de l'API
+        run: npm run test:e2e

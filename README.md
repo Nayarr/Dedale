@@ -11,6 +11,7 @@ supabase/
   tests/database/  tests pgTAP des règles (supabase test db)
   config.toml      config locale (hook d'inscription, ports 553xx)
 scraper/           Formadep -> Supabase (Node/TS), tests sur des pages Formadep réelles
+web/               appli React (PWA installable) : mobile + vue PC
 .github/workflows/ scrape.yml (planifié), ci.yml (tests)
 docs/              analyse de Formadep, plans
 tools/             prototype Python d'origine
@@ -24,10 +25,20 @@ Pré-requis : Node 22, Docker Desktop, Supabase CLI.
 npm install
 npm run db:start          # Supabase local (API http://127.0.0.1:55321, Studio http://127.0.0.1:55323)
 npm run db:reset          # réapplique migrations + seed
-npm run db:test           # tests SQL des règles
-npm test                  # tests du scraper
+npm run db:test           # tests SQL des règles (pgTAP)
+npm run test:unit         # tests du scraper (pages Formadep réelles)
+npm run test:e2e          # tests E2E de l'API comme le front : comptes, RLS, RPC, temps réel
+npm run health            # health check (local : lit `supabase status`)
 npm run scrape -- --dry-run   # scraper sans base, affiche le JSON
+npm run dev               # appli sur http://localhost:5180
+npm run test:web          # tests de la logique d'affichage (heures de Paris, planning, listes)
 ```
+
+L'appli lit `web/.env.local` (non versionné) : copier `web/.env.example` et y mettre `API_URL` et `ANON_KEY` de `supabase status`.
+En local, les e-mails de connexion (code à 6 chiffres) arrivent dans Mailpit : http://127.0.0.1:55324.
+
+Les tests E2E créent leurs propres comptes `e2e-…@etu.u-pec.fr` et une promo de test, puis suppriment tout.
+Après un `npm run db:reset`, redémarrer la pile (`supabase stop` puis `supabase start`) si le temps réel ne répond plus.
 
 Lancer le scraper sur la base locale (clés de `supabase status`) :
 
@@ -66,13 +77,60 @@ Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`, `live
 | `leave_presence({ p_presence_id })` | « on part » (ou annulation si pas commencé) |
 | `extend_presence({ p_presence_id, p_ends_at })` | prolonger sur place |
 | `report_room({ p_room_id, p_kind, p_note? })` | `occupied` (gens sans l'appli) / `empty` (personne ici) |
+| `teacher_status({ p_query?, p_names?, p_at? })` | profs dont le nom contient `p_query` (ou liste `p_names`) : `class` (en cours, salle, fin), `free` (sans cours jusqu'à `free_until`, dernier et prochain cours), `off` (pas de cours aujourd'hui, prochain cours) |
+| `teacher_classes({ p_name, p_from, p_to })` | séances d'un prof sur une période, sans doublons entre groupes |
+
+Les profs viennent de `classes.teacher` (vue `class_teachers` : un nom par ligne, sans « Autonomie … », « ABSENCE »…). C'est l'emploi du temps, pas une position.
 
 Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 
-## Mise en production (à faire)
+## Health check
 
-1. Créer le projet Supabase en région **Paris (eu-west-3)**, puis `supabase link --project-ref <ref>` et `supabase db push`, puis exécuter `supabase/seed.sql` une fois.
-2. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Dashboard > Authentication > Hooks), ou `supabase config push`.
-3. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure.
-4. GitHub : secrets `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` pour le workflow `scrape.yml`.
-5. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.
+`npm run health` vérifie que l'API répond et renvoie les données dont l'appli a besoin :
+
+| Vérification | Erreur si | Avertissement si |
+|---|---|---|
+| auth / rest | pas de HTTP 200 | réponse > 3 s |
+| RLS visiteur | un visiteur non connecté lit des salles | |
+| salles | moins de 40 salles actives | |
+| scraping | aucun scraping réussi depuis 50 h | dernier scraping en erreur |
+| cours à venir | aucun cours cette semaine et la suivante (si `HEALTH_SCHOOL_PERIOD=true`) | idem hors période de cours, ou un département vide |
+| salles reconnues | | moins de 70 % des séances reliées à une salle connue |
+| salles inconnues | | nouvelle salle vue dans Formadep, absente du catalogue |
+
+Le workflow `health.yml` le lance chaque matin de semaine et échoue (notification GitHub) en cas d'erreur.
+
+## Appli (web/)
+
+React + Vite, installable sur iPhone/Android (manifest + service worker) et utilisable sur PC (≥ 1024 px : filtres · liste · détail).
+
+| Écran | Route |
+|---|---|
+| Connexion, code, pseudo | (non connecté) |
+| Salles libres, créneau, aucune salle, présence à valider, hors ligne | `/` |
+| Fiche salle (libre, partagée, ne pas déranger, cours), J'y vais, signaler | `/salle/:id` |
+| Ma présence, prolonger, on part | `/presence` |
+| Profs : recherche, profs suivis, fiche (en cours, entre deux cours, pas de cours aujourd'hui) | `/profs`, `/profs/:nom` |
+| Moi, réglages | `/moi` |
+| Carte | `/carte` (en attente des plans d'étage) |
+
+Hors ligne, la dernière liste reçue reste affichée avec son heure. Les rappels (valider sa présence, cours dans 10 min, salle libérée) sont des notifications locales : elles partent tant que l'appli est ouverte ou en arrière-plan récent.
+
+## Mise en production
+
+Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
+
+| Où | Variables | Pour |
+|---|---|---|
+| `.env.prod` (copie de `.env.prod.example`, non versionné) | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | scripts `npm run prod:*` lancés depuis ton PC |
+| `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement) | build de l'appli |
+| GitHub > Settings > Secrets and variables > Actions | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ; variables `SCHEDULED_JOBS=true`, `HEALTH_SCHOOL_PERIOD` | scraping et health check planifiés |
+
+1. Créer le projet en région **Paris (eu-west-3)**, remplir `.env.prod`.
+2. `npm run prod:link`, puis `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
+3. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Authentication > Hooks), ou `supabase config push`.
+4. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure. Dans le modèle d'e-mail « Magic Link », afficher le code `{{ .Token }}` (l'appli se connecte par code à 6 chiffres).
+5. `npm run prod:scrape` pour une première récupération des emplois du temps, puis `npm run prod:health`.
+6. Héberger `web/dist` (build statique, ex. Vercel ou Netlify) avec `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, et ajouter son URL dans Authentication > URL Configuration.
+7. GitHub : secrets et variables ci-dessus pour activer le scraping et le health check planifiés.
+8. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.

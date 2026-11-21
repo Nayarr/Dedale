@@ -1,7 +1,7 @@
 -- Tests des règles métier (pgTAP) : supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 -- ---------------------------------------------------------------------------
 -- Comptes
@@ -25,7 +25,7 @@ select is((select display_name from profiles where id = '00000000-0000-0000-0000
   'profil créé automatiquement avec le début de l''adresse');
 
 -- Cours de test : INFO-016 occupée maintenant, INFO-017 a cours dans 1h
-insert into promos (id, department_id, name) values (59, 32, 'BUT Info 1');
+insert into promos (id, department_id, name) values (59, 32, 'BUT Info 1') on conflict (id) do nothing;
 insert into classes (formadep_id, promo_id, room_raw, room_id, starts_at, ends_at, module) values
   (1, 59, 'INFO-016', 'INFO-016', now() - interval '30 min', now() + interval '1 hour', 'R1.01-Dev'),
   (2, 59, 'INFO-017', 'INFO-017', now() + interval '1 hour', now() + interval '3 hours', 'R1.02-Web');
@@ -165,14 +165,16 @@ select is(
   public.ingest_week(59, '2026-10-05', '[
     {"formadep_id":10,"date":"2026-10-05","start":"09:45","end":"12:45","room_raw":"INFO-017","room_code":"INFO-017","module":"R1.02-Web","teacher":"TALLERIE"},
     {"formadep_id":11,"date":"2026-10-06","start":"08:00","end":"09:30","room_raw":"RT-006_006BIS","room_code":"RT-006","module":"R1.04"},
-    {"formadep_id":12,"date":"2026-10-06","start":"14:00","end":"15:30","room_raw":"Salle mystère","room_code":null,"module":"R1.05"}
-  ]') ->> 'inserted', '3', 'ingest_week : 3 séances insérées');
+    {"formadep_id":12,"date":"2026-10-06","start":"14:00","end":"15:30","room_raw":"Salle 999","room_code":"CH-999","module":"R1.05"},
+    {"formadep_id":13,"date":"2026-10-07","start":"14:00","end":"15:30","room_raw":"DISTANCIEL","room_code":null,"module":"R1.06"}
+  ]') ->> 'inserted', '4', 'ingest_week : 4 séances insérées');
 select is((select starts_at from classes where formadep_id = 10), '2026-10-05 09:45:00+02'::timestamptz,
   'ingest_week : heure de Paris convertie (heure d''été)');
-select ok(exists (select 1 from unknown_rooms where room_raw = 'Salle mystère'), 'ingest_week : salle inconnue journalisée');
+select ok(exists (select 1 from unknown_rooms where room_raw = 'CH-999'), 'ingest_week : salle inconnue journalisée');
+select ok(not exists (select 1 from unknown_rooms where room_raw = 'DISTANCIEL'), 'ingest_week : « DISTANCIEL » n''est pas une salle inconnue');
 select is(
   public.ingest_week(59, '2026-10-05', '[{"formadep_id":10,"date":"2026-10-05","start":"09:45","end":"12:45","room_raw":"INFO-017","room_code":"INFO-017","module":"R1.02-Web","cancelled":true}]')
-  ->> 'deleted', '3', 'ingest_week : la semaine est remplacée');
+  ->> 'deleted', '4', 'ingest_week : la semaine est remplacée');
 select is((select count(*) from classes where promo_id = 59 and starts_at < '2026-10-12'), 1::bigint,
   'ingest_week : une seule séance après remplacement');
 

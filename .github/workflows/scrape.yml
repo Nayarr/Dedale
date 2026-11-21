@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   scrape:
+    # les déclenchements planifiés n'ont lieu qu'une fois la prod configurée (variable de dépôt SCHEDULED_JOBS=true)
+    if: github.event_name != 'schedule' || vars.SCHEDULED_JOBS == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

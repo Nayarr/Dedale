@@ -2,14 +2,27 @@
   "name": "salles-resa",
   "private": true,
   "workspaces": [
-    "scraper"
+    "scraper",
+    "checks",
+    "web"
   ],
   "scripts": {
     "scrape": "npm run scrape -w scraper",
-    "test": "npm test -w scraper",
-    "typecheck": "npm run typecheck -w scraper",
+    "test": "npm test -w scraper && npm run test:e2e -w checks",
+    "typecheck": "npm run typecheck -w scraper && npm run typecheck -w checks && npm run typecheck -w web",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db",
+    "test:unit": "npm test -w scraper",
+    "test:e2e": "npm run test:e2e -w checks",
+    "health": "npm run health -w checks",
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "test:web": "npm test -w web",
+    "prod:link": "node --env-file=.env.prod tools/supabase-prod.mjs link",
+    "prod:push": "node --env-file=.env.prod tools/supabase-prod.mjs push",
+    "prod:scrape": "tsx --env-file=.env.prod scraper/src/index.ts",
+    "prod:health": "tsx --env-file=.env.prod checks/src/health.ts",
+    "prod:seed": "node --env-file=.env.prod tools/supabase-prod.mjs seed"
   }
 }
