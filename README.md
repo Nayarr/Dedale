@@ -77,6 +77,10 @@ Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`, `live
 | `leave_presence({ p_presence_id })` | « on part » (ou annulation si pas commencé) |
 | `extend_presence({ p_presence_id, p_ends_at })` | prolonger sur place |
 | `report_room({ p_room_id, p_kind, p_note? })` | `occupied` (gens sans l'appli) / `empty` (personne ici) |
+| `teacher_status({ p_query?, p_names?, p_at? })` | profs dont le nom contient `p_query` (ou liste `p_names`) : `class` (en cours, salle, fin), `free` (sans cours jusqu'à `free_until`, dernier et prochain cours), `off` (pas de cours aujourd'hui, prochain cours) |
+| `teacher_classes({ p_name, p_from, p_to })` | séances d'un prof sur une période, sans doublons entre groupes |
+
+Les profs viennent de `classes.teacher` (vue `class_teachers` : un nom par ligne, sans « Autonomie … », « ABSENCE »…). C'est l'emploi du temps, pas une position.
 
 Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 
@@ -106,6 +110,7 @@ React + Vite, installable sur iPhone/Android (manifest + service worker) et util
 | Salles libres, créneau, aucune salle, présence à valider, hors ligne | `/` |
 | Fiche salle (libre, partagée, ne pas déranger, cours), J'y vais, signaler | `/salle/:id` |
 | Ma présence, prolonger, on part | `/presence` |
+| Profs : recherche, profs suivis, fiche (en cours, entre deux cours, pas de cours aujourd'hui) | `/profs`, `/profs/:nom` |
 | Moi, réglages | `/moi` |
 | Carte | `/carte` (en attente des plans d'étage) |
 

@@ -1,5 +1,6 @@
 import type { BuildingId, ClassRow, FreeRoom, LivePresence, Report, RoomState, RoomStatus } from './types'
 import { MIN, addMin, atParis, dayKey, fmtAgo, fmtTime } from './time'
+import { shortModule } from './teachers'
 
 export const BUILDINGS: Record<BuildingId, { short: string; name: string; cls: string }> = {
   INFO: { short: 'Info', name: 'Bâtiment Info', cls: 'b-info' },
@@ -161,7 +162,7 @@ export function buildDayPlan(
 }
 
 export function classLabel(c: Pick<ClassRow, 'module' | 'promo_name'>): string {
-  const mod = c.module.replace(/\s+/g, ' ').trim()
+  const mod = shortModule(c.module)
   return c.promo_name ? `${mod} · ${c.promo_name}` : mod
 }
 

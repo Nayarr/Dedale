@@ -6,10 +6,11 @@ export interface Settings {
   classReminder: boolean
   defaultBuilding: BuildingId | null
   installDismissed: boolean
+  followedTeachers: string[]
 }
 
 const KEY = 'sr:settings'
-const DEFAULTS: Settings = { notifications: false, classReminder: true, defaultBuilding: null, installDismissed: false }
+const DEFAULTS: Settings = { notifications: false, classReminder: true, defaultBuilding: null, installDismissed: false, followedTeachers: [] }
 const listeners = new Set<() => void>()
 
 function read(): Settings {

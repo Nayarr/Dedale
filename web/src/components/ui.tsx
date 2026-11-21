@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink } from 'react-router-dom'
-import { AlertCircle, CircleCheck, List, Map, User, WifiOff, X } from 'lucide-react'
+import { AlertCircle, CircleCheck, GraduationCap, List, Map, User, WifiOff, X } from 'lucide-react'
 import type { RoomState } from '../lib/types'
 import { BUILDINGS, initials, placeShort, type RowView, type Segment } from '../lib/rooms'
 import { fmtTime } from '../lib/time'
@@ -155,6 +155,7 @@ export function TabBar() {
   const tabs = [
     { to: '/', label: 'Salles', Icon: List, end: true },
     { to: '/carte', label: 'Carte', Icon: Map, end: false },
+    { to: '/profs', label: 'Profs', Icon: GraduationCap, end: false },
     { to: '/moi', label: 'Moi', Icon: User, end: false },
   ]
   return (

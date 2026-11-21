@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { atParis } from './time'
 import { DAY_END, DAY_START } from './rooms'
-import type { Announcement, ClassRow, FreeRoom, LivePresence, Presence, PresenceMode, Profile, Report, Room, RoomStatus } from './types'
+import type { Announcement, ClassRow, FreeRoom, LivePresence, Presence, PresenceMode, Profile, Report, Room, RoomStatus, TeacherClass, TeacherStatus } from './types'
 
 /** Message lisible à partir d'une erreur Supabase (les fonctions SQL lèvent des messages en français). */
 export function errorMessage(e: unknown): string {
@@ -89,4 +89,17 @@ export const api = {
   extend: (id: string, endsAt: Date) => run<Presence>(supabase.rpc('extend_presence', { p_presence_id: id, p_ends_at: endsAt.toISOString() })),
   report: (roomId: string, kind: 'occupied' | 'empty', note?: string) =>
     run<Report>(supabase.rpc('report_room', { p_room_id: roomId, p_kind: kind, p_note: note?.trim() || null })),
+
+  /** Profs dont le nom contient `query`, ou liste exacte (profs suivis). */
+  teacherStatus: (a: { query?: string; names?: string[]; at?: Date }) =>
+    run<TeacherStatus[]>(
+      supabase.rpc('teacher_status', {
+        p_query: a.query?.trim() || null,
+        p_names: a.names ?? null,
+        ...(a.at ? { p_at: a.at.toISOString() } : {}),
+      }),
+    ),
+
+  teacherClasses: (name: string, from: Date, to: Date) =>
+    run<TeacherClass[]>(supabase.rpc('teacher_classes', { p_name: name, p_from: from.toISOString(), p_to: to.toISOString() })),
 }
