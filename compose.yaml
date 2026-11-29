@@ -1,0 +1,37 @@
+# Dédale en conteneurs, sur le PC, branché sur le Supabase local (npm run db:start).
+# Passer par les scripts npm, qui lisent les clés dans `supabase status` :
+#   npm run docker:up       construit et lance l'appli sur http://localhost:8080
+#   npm run docker:scrape   remplit la base avec le scraper
+#   npm run docker:down     arrête tout
+name: dedale
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        # URL appelée par le navigateur (pas par le conteneur) : le Supabase local vu depuis le PC.
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-http://127.0.0.1:55321}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    image: dedale-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  scraper:
+    build:
+      context: .
+      dockerfile: docker/scraper.Dockerfile
+    image: dedale-scraper
+    profiles: [outils]
+    environment:
+      # Le conteneur joint le Supabase local par la machine hôte.
+      SUPABASE_URL: http://host.docker.internal:55321
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      # Transmises seulement si elles sont définies dans le terminal.
+      SCRAPE_WEEKS_AHEAD:
+      SCRAPE_DEPS:
+      SCRAPE_FROM:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -14,7 +14,8 @@ scraper/           Formadep -> Supabase (Node/TS), tests sur des pages Formadep 
 web/               appli React (PWA installable) : mobile + vue PC
 .github/workflows/ scrape.yml (planifié), ci.yml (tests)
 docs/              analyse de Formadep, plans
-tools/             prototype Python d'origine
+tools/             prototype Python d'origine, scripts de prod et de Docker
+docker/            images de l'appli (Caddy) et du scraper, lancées par compose.yaml
 ```
 
 ## Développement local
@@ -47,6 +48,21 @@ $env:SUPABASE_URL="http://127.0.0.1:55321"; $env:SUPABASE_SERVICE_ROLE_KEY="<Sec
 ```
 
 Variables du scraper : `SCRAPE_DEPS` (défaut `2,14,31,32`), `SCRAPE_WEEKS_AHEAD` (défaut 3), `SCRAPE_FROM` (date de référence, ex. `2026-10-05` pour rejouer une semaine passée).
+
+### En conteneurs, comme en production
+
+`npm run dev` sert l'appli par Vite, sans service worker. Pour tester la version de production sur le PC (build figé, PWA active, repli SPA, en-têtes de cache), l'appli tourne dans Docker, servie en statique par Caddy, branchée sur le Supabase local :
+
+```powershell
+npm run db:start          # Supabase local d'abord
+npm run docker:up         # construit et lance l'appli sur http://localhost:8080
+npm run docker:scrape     # scraper en conteneur sur la base locale
+npm run docker:logs       # journaux de Caddy
+npm run docker:down       # arrête les conteneurs
+```
+
+Les scripts lisent les clés dans `supabase status` (pas de `.env` à remplir). `docker:scrape` reprend `SCRAPE_DEPS`, `SCRAPE_WEEKS_AHEAD` et `SCRAPE_FROM` s'ils sont définis dans le terminal.
+Après une modification du code, relancer `npm run docker:up` (le build est refait). Fichiers : `compose.yaml`, `docker/` (Dockerfiles et `Caddyfile`), `tools/docker.mjs`.
 
 ## Règles métier
 
