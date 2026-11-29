@@ -25,7 +25,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       setReady(true)
     })
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    // Différé : l'événement arrive pendant que supabase-js enregistre encore la session.
+    // Sans ça, les premières requêtes après la connexion partent sans le jeton (401).
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      setTimeout(() => setSession(s), 0)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
