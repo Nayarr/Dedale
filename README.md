@@ -142,8 +142,10 @@ Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
 | `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement) | build de l'appli |
 | GitHub > Settings > Secrets and variables > Actions | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ; variables `SCHEDULED_JOBS=true`, `HEALTH_SCHOOL_PERIOD` | scraping et health check planifiés |
 
-1. Créer le projet en région **Paris (eu-west-3)**, remplir `.env.prod`.
-2. `npm run prod:link`, puis `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
+1. Créer le projet (région européenne : Paris eu-west-3 ou Irlande eu-west-1), remplir `.env.prod`.
+2. `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
+   Avec `SUPABASE_DB_POOLER_HOST` rempli (bouton « Connect » du Dashboard > Session pooler), ces scripts passent par l'URL de la base : pas besoin de `supabase login` ni de `prod:link`, même si le CLI est connecté à un autre compte. Sans lui : `npm run prod:link` d'abord.
+   Les projets récents n'ouvrent plus d'office les tables aux rôles de l'API : la migration `20261129000000_api_grants.sql` accorde ces droits explicitement (la RLS reste la barrière).
 3. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Authentication > Hooks), ou `supabase config push`.
 4. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure. Dans le modèle d'e-mail « Magic Link », afficher le code `{{ .Token }}` (l'appli se connecte par code à 6 chiffres).
 5. `npm run prod:scrape` pour une première récupération des emplois du temps, puis `npm run prod:health`.

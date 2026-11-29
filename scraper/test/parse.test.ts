@@ -83,3 +83,17 @@ describe("semaine 41 (fixtures réelles)", () => {
     expect(cancelled.every((i) => !/annul/i.test(i.room_raw))).toBe(true);
   });
 });
+
+describe("séance de durée nulle", () => {
+  // Bloc Formadep trop étroit (vu en R&T, S49 : 11:30 -> 11:30) : ignoré au lieu de faire échouer la semaine.
+  const day = `<div style="height:200px; left: 4px; top:100px;"><table class='LayerDay'><tr><td class='danstab'>lun.<BR>23/11</td></tr></table></div>`;
+  const block = (id: number, left: number, width: number, text: string) =>
+    `<div class="dd" id="Layer${id}T1G1" style="width:${width}px;left: ${left}px;background-color: #FFFFFF; top:120px;">${text}</div>`;
+  const html = day + block(1, 470, 0, "RT1A-R105 SupportsTrans - PARESYS [TD - 2]") + block(2, 470, 155, "RT1A-R108 SystExp - DUBOIS [TD - 1]");
+
+  it("ne garde que les séances qui durent", () => {
+    const items = parseWeek(html, "2026-11-23");
+    expect(items.map((i) => i.formadep_id)).toEqual([2]);
+    expect(items[0]!.end > items[0]!.start).toBe(true);
+  });
+});
