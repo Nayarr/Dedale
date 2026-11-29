@@ -33,7 +33,11 @@ Dashboard du projet > **Authentication** > **Emails** > onglet **SMTP Settings**
 
 Puis **Authentication** > **Rate Limits** : « Rate limit for sending emails » à `100` par heure pour commencer (l'offre gratuite de Resend autorise 100 mails par jour et 3 000 par mois).
 
-## 4. Modèles de mail
+## 4. Longueur du code
+
+**Authentication** > **Sign In / Providers** > **Email** : « Email OTP Length » à `6` (l'écran de l'appli a 6 cases ; certains projets récents sont réglés sur 8 par défaut). « Email OTP Expiration » : `3600` secondes.
+
+## 5. Modèles de mail
 
 **Authentication** > **Emails** > onglet **Templates**. Pour **Confirm signup** (premier mail d'un nouveau compte, l'option « Confirm email » étant active) et **Magic Link** (comptes existants) :
 
@@ -42,12 +46,12 @@ Puis **Authentication** > **Rate Limits** : « Rate limit for sending emails » 
 
 Le Supabase local utilise déjà ce fichier (`supabase/config.toml`), ce qui permet de voir le rendu dans Mailpit.
 
-## 5. Réservé aux adresses UPEC
+## 6. Réservé aux adresses UPEC
 
 **Authentication** > **Hooks** > *Add hook* > **Before User Created** > type *Postgres* > schéma `public`, fonction `hook_before_user_created`.
 Sans ce hook, n'importe quelle adresse peut créer un compte.
 
-## 6. Tester
+## 7. Tester
 
 ```powershell
 npm run docker:up:hosted
@@ -59,6 +63,7 @@ Ouvrir http://localhost:8080, entrer son adresse UPEC : le mail « Ton code Déd
 |---|---|
 | Aucun mail, erreur « Error sending confirmation email » | SMTP mal rempli (clé, port, expéditeur hors du domaine vérifié) |
 | « Email rate limit exceeded » | Limite d'envoi atteinte (étape 3) |
-| Le mail contient un lien au lieu d'un code | Modèle non modifié (étape 4) |
-| Une adresse non UPEC peut s'inscrire | Hook non activé (étape 5) |
+| Le mail contient un lien au lieu d'un code | Modèle non modifié (étape 5) |
+| Le code a 8 chiffres | Longueur du code (étape 4) |
+| Une adresse non UPEC peut s'inscrire | Hook non activé (étape 6) |
 | Mail dans les spams | Domaine trop récent ou DNS incomplet (vérifier DKIM et SPF dans Resend) |
