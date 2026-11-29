@@ -127,6 +127,9 @@ export function parseWeek(html: string, monday: string): ClassItem[] {
       cancelled: label.cancelled,
       raw: text,
     };
+    // Bloc trop étroit dans Formadep (ex. 11:30 -> 11:30) : séance de durée nulle, ignorée.
+    // Sinon la contrainte ends_at > starts_at fait rejeter toute la semaine de la promo.
+    if (base.end <= base.start) continue;
     const rooms = label.rooms.length ? label.rooms : [""];
     for (const room of rooms) out.push({ ...base, room_raw: room, room_code: room ? normalizeRoom(room) : null });
   }
