@@ -12,8 +12,8 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Logo – pistes | Pistes de logo (A à G) puis déclinaisons de B et G ; retenue : BG « labyrinthe des bâtiments » |
 | Pistes v2 | Les 3 variantes de Campus clair (A Campus vivant · retenue, B Focus, C Verre) |
 | Composants | Icônes, Pastille, Bouton, Puce, Avatar, Barre d'état, Ligne salle, Barre d'onglets, Champ, Mode de présence, Bannière, Créneau |
-| Écrans – mobile | 32 écrans (390 × 844) répartis en 5 parcours |
-| Écran – desktop | 23 vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
+| Écrans – mobile | 35 écrans (390 × 844) répartis en 8 parcours |
+| Écran – desktop | 25 vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
 
 ## Écrans mobile
 
@@ -51,6 +51,9 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 30 | Prof en cours : salle actuelle, itinéraire, prochain moment sans cours | Profs |
 | 31 | Prof entre deux cours : sans cours jusqu'à, dernier et prochain cours | Profs |
 | 32 | Prof sans cours aujourd'hui : prochain cours et semaine | Profs |
+| 33 | Carte 3D · vue d'ensemble (bâtiments en volume, salles libres par bâtiment) | Carte |
+| 34 | Carte 3D · bâtiment ouvert (étages écartés, fiche du bâtiment) | Carte |
+| 35 | Carte 3D · salle repérée (épinglée sur son étage, fiche de la salle) | Carte |
 
 ## Vues PC (≥ 1024 px)
 
@@ -71,17 +74,33 @@ Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni é
 | D15, D16, D18 | 15, 16, 18 | ma présence au centre, fenêtre « Prolonger », notifications |
 | D23 | 23 | réglages au centre |
 | D19, D20, D22 | 19, 20, 22 | carte plein écran, fiche de la salle touchée à droite |
+| D33, D35 | 33, 35 | carte 3D : vue d'ensemble ; salle repérée sur ses étages écartés, fiche à droite |
 | D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
 
 ### Carte
 
 Une seule grande carte, navigable comme Google Maps (déplacer, zoomer), sans changer d'écran entre bâtiments :
 R&T, Info et Chimie sont regroupés autour de la cour, la GEA est à l'écart.
-Seul contrôle : le **sélecteur d'étage** (RDC / 1er), flottant à droite avec le bouton « me localiser ».
+En 2D, le **sélecteur d'étage** (RDC / 1er) flotte à droite avec le bouton « me localiser ».
 Vue dézoomée : nombre de salles libres par bâtiment ; vue zoomée : chaque salle colorée selon son état ;
 toucher une salle ouvre une fiche (état, prochain cours, « Détails », « J'y vais »).
 
-Ébauche : formes des bâtiments d'après la vue satellite, disposition des salles inventée. À refaire avec les vrais plans d'étage.
+Un bouton **2D | 3D** en haut à droite change de vue, sans quitter l'écran.
+
+| | 2D (écrans 19–22, D19–D22) | 3D (écrans 33–35, D33, D35) |
+|---|---|---|
+| Rôle | Trouver une salle et y aller (vue par défaut) | Comprendre le site : où est chaque bâtiment, à quel étage est une salle |
+| Affichage | Plan d'un étage vu de dessus | Bâtiments en volume (un niveau par étage), qu'on fait pivoter |
+| Étage | Sélecteur RDC / 1er | Tous les étages visibles ; toucher un bâtiment **écarte ses étages** |
+| Salle cherchée | Fiche en bas (mobile) ou à droite (PC) | Épinglée sur son étage, les étages du dessus deviennent transparents |
+| Itinéraire | Oui (mobile) | Non : « Itinéraire » repasse en 2D |
+
+Les deux vues lisent **les mêmes données** : le contour de chaque salle, des couloirs et des escaliers par étage, tirés une seule fois des plans.
+La 3D se construit en donnant de la hauteur à ces contours (pas de modélisation à la main).
+Côté code : 2D en SVG ; 3D avec Three.js (react-three-fiber), chargé seulement à l'ouverture de la vue 3D pour ne pas alourdir le démarrage.
+Gestes : deux doigts pour pivoter sur mobile ; glisser, molette et clic sur PC.
+
+Ébauche : formes des bâtiments d'après la vue satellite, disposition des salles inventée, deux étages partout. À refaire avec les vrais plans d'étage.
 
 ### Profs
 
