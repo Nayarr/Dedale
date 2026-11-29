@@ -20,6 +20,8 @@
     "build": "npm run build -w web",
     "test:web": "npm test -w web",
     "docker:up": "node tools/docker.mjs up --build -d web",
+    "docker:up:hosted": "node tools/docker.mjs --hosted up --build -d web",
+    "dev:hosted": "npm run dev -w web -- --mode production",
     "docker:scrape": "node tools/docker.mjs run --rm --build scraper",
     "docker:down": "node tools/docker.mjs --profile outils down",
     "docker:logs": "node tools/docker.mjs logs -f web",
