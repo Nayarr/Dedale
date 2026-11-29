@@ -1,0 +1,16 @@
+# Contexte de build Docker : seulement le code utile, jamais les fichiers .env
+**/node_modules
+**/dist
+**/dev-dist
+**/*.tsbuildinfo
+.git
+.github
+.claude
+.env
+.env.*
+**/.env
+**/.env.*
+supabase
+docs
+tools
+pj-mail-directeur

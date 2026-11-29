@@ -1,0 +1,27 @@
+# Sert web/dist comme un hébergeur statique (Vercel, Netlify...).
+{
+	admin off
+}
+
+:80 {
+	root * /srv
+	encode gzip
+
+	# Fichiers versionnés par Vite (nom avec empreinte) : cache long.
+	@immutable path /assets/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# Tout le reste (index.html, y compris en repli SPA, service worker, manifeste) : toujours revalidé,
+	# sinon les mises à jour de la PWA restent bloquées.
+	@other not path /assets/*
+	header @other Cache-Control "no-cache"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# Repli SPA : /salle/INFO-016 ou /profs/MARTIN renvoient index.html.
+	try_files {path} /index.html
+	file_server
+}
