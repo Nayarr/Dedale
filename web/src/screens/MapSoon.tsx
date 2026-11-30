@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom'
 import { Map } from 'lucide-react'
 import { BUILDINGS, BUILDING_ORDER } from '../lib/rooms'
 import { useSite } from '../state/site'
+import { useFilters } from '../state/filters'
 
 /** Carte : en attente des plans d'étage. En attendant, le nombre de salles libres par bâtiment. */
 export function MapSoon() {
   const { data } = useSite()
+  const { setBuilding } = useFilters()
   const free = (b: string) => (data?.statuses ?? []).filter((s) => s.building_id === b && s.status === 'free').length
   return (
     <main className="screen pad stack gap-16">
@@ -22,6 +24,8 @@ export function MapSoon() {
           <li key={b}>
             <Link
               to="/"
+              onClick={() => setBuilding(b)}
+              aria-label={`Voir les salles libres du bâtiment ${BUILDINGS[b].short}`}
               className={`hero ${BUILDINGS[b].cls}`}
               style={{ display: 'block', background: 'var(--b)', textDecoration: 'none', minHeight: 110 }}
             >
