@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atParis, ceilTo, dayKey, fmtDuration, fmtTime, nextSchoolDays } from '../src/lib/time'
+import { atParis, ceilTo, dayKey, fmtDuration, fmtTime, nextSchoolDays, reservableDays } from '../src/lib/time'
 import { buildDayPlan, endOptions, initials, nextFreeGap, rowFromStatus, sortRows } from '../src/lib/rooms'
 import type { ClassRow, LivePresence, RoomStatus } from '../src/lib/types'
 
@@ -145,4 +145,19 @@ describe('lignes de la liste', () => {
 it('initiales des avatars', () => {
   expect(initials('Rayan')).toBe('RA')
   expect(initials('marie.k')).toBe('MK')
+})
+
+describe('reservableDays', () => {
+  it('lundi : toute la semaine, du lundi au vendredi', () => {
+    expect(reservableDays(atParis('2026-11-30', '09:00'))).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
+  })
+  it('jeudi : jeudi et vendredi seulement (pas la semaine suivante)', () => {
+    expect(reservableDays(atParis('2026-12-03', '18:00'))).toEqual(['2026-12-03', '2026-12-04'])
+  })
+  it('samedi : seulement aujourd\'hui', () => {
+    expect(reservableDays(atParis('2026-12-05', '10:00'))).toEqual(['2026-12-05'])
+  })
+  it('dimanche soir à Paris reste dimanche', () => {
+    expect(reservableDays(new Date('2026-12-06T22:30:00Z'))).toEqual(['2026-12-06'])
+  })
 })

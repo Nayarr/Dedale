@@ -10,14 +10,14 @@ import { useDesktop, useNow } from '../state/hooks'
 import { useSite } from '../state/site'
 import { Banner, RoomRow, Shapes } from '../components/ui'
 import { SlotSheet } from '../components/SlotSheet'
-import { CurrentPresenceLink, PendingPresenceCard } from '../components/PresenceCards'
+import { CurrentPresenceLink, PendingPresenceCard, UpcomingReservations } from '../components/PresenceCards'
 
 /** Écrans 05 (liste), 07 (aucune salle), 08 (chargement), 14 (présence à valider), 24 (hors ligne). */
 export function Home() {
   const desktop = useDesktop()
   const now = useNow()
   const { id: selected } = useParams()
-  const { data, loading, stale, online, refresh, myPresence } = useSite()
+  const { data, loading, stale, online, refresh, myPresence, myReservations } = useSite()
   const { slot, building, setBuilding, floor } = useFilters()
   const { from, to } = useSlotRange(now)
   const [sheet, setSheet] = useState(false)
@@ -129,6 +129,7 @@ export function Home() {
         {announcement && !stale && <Banner kind={announcement.level === 'info' ? 'info' : 'warning'}>{announcement.message}</Banner>}
         {pending && <PendingPresenceCard p={pending} />}
         {current && <CurrentPresenceLink p={current} />}
+        <UpcomingReservations items={myReservations} />
       </div>
 
       <div className={desktop ? 'mt-16' : 'pad mt-16'}>

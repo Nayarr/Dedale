@@ -87,6 +87,11 @@ Si des gens sans l'appli occupent la salle, on la **signale** ; si une salle
 place, coupée automatiquement au début du cours suivant. Rappels par
 notification locale : valider sa présence, cours dans 10 min, salle libérée.
 
+On peut aussi **réserver un créneau plus tard dans la semaine** (« Réserver un
+créneau cette semaine » sur la fiche d'une salle) : un rendez-vous vendredi se
+réserve dès le lundi. Les réservations à venir s'affichent sur l'accueil, avec
+« Annuler ». Le jour J, la règle reste la même : « On y est » dans les 15 min.
+
 ### Profs
 
 Recherche d'un prof dans les emplois du temps : en cours (où, jusqu'à quand),
@@ -244,8 +249,9 @@ test, puis suppriment tout.
 | Règle | Valeur (table `app_config`) |
 |---|---|
 | Domaines e-mail acceptés | `u-pec.fr`, `etu.u-pec.fr` |
-| Annonce au plus tôt | 60 min avant |
-| Validation « on y est » | dans les 15 min après le début, sinon la présence expire |
+| Réservation à l'avance | jusqu'au dimanche de la semaine en cours (`presence_max_weeks_ahead` = 0 ; 1 ouvre aussi la semaine suivante) |
+| Réservations à venir | 5 au plus par personne (`presence_max_upcoming`) |
+| Validation « on y est » | dans les 15 min après le début, sinon la présence expire (possible dès 10 min avant) |
 | Durée max | 120 min, prolongeable sur place |
 | Signalement « occupée » | expire après 60 min |
 | Contestation | 1 signalement « personne ici » annule les « ne pas déranger » en cours |
@@ -253,7 +259,9 @@ test, puis suppriment tout.
 
 - Un cours (non annulé) reprend toujours la main : impossible de s'installer pendant un cours, et une présence est coupée au début du cours suivant.
 - Mode **ouvert** : d'autres peuvent rejoindre. Mode **ne pas déranger** : impossible s'il y a déjà du monde ; personne ne peut rejoindre.
-- Une seule présence active par personne. « On part » libère la salle avant l'heure prévue.
+- Plusieurs réservations par personne, mais jamais deux en même temps. « On part » libère la salle avant l'heure prévue ; sur une réservation à venir, c'est « Annuler ».
+- Une réservation occupe tout son créneau tant que le délai de validation n'est pas dépassé : personne ne peut s'installer en « ne pas déranger » par-dessus.
+- Un cours publié après coup dans Formadep reprend la main : la réservation est annulée s'il commence avant elle, raccourcie s'il commence pendant.
 
 ---
 
@@ -266,7 +274,7 @@ Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`,
 |---|---|
 | `room_status({ p_at? })` | état de chaque salle : `class`, `dnd`, `occupied`, `shared`, `free` + nb de personnes, fin du cours, `free_until` |
 | `free_rooms({ p_from, p_to })` | salles utilisables sur tout le créneau (+ personnes en mode ouvert) |
-| `start_presence({ p_room_id, p_mode, p_ends_at, p_starts_at?, p_group_size?, p_note? })` | « j'y vais » (`open` / `dnd`) |
+| `start_presence({ p_room_id, p_mode, p_ends_at, p_starts_at?, p_group_size?, p_note? })` | « j'y vais » maintenant, ou réservation plus tard dans la semaine avec `p_starts_at` (`open` / `dnd`) |
 | `check_in({ p_presence_id })` | « on y est » |
 | `leave_presence({ p_presence_id })` | « on part » (ou annulation si pas commencé) |
 | `extend_presence({ p_presence_id, p_ends_at })` | prolonger sur place |
