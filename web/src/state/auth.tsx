@@ -8,6 +8,8 @@ interface AuthState {
   ready: boolean
   session: Session | null
   profile: Profile | null
+  /** le profil de la session a été demandé au moins une fois */
+  profileLoaded: boolean
   setProfile: (p: Profile) => void
   reloadProfile: () => Promise<void>
   signOut: () => Promise<void>
@@ -34,14 +36,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const uid = session?.user.id
+  // uid dont le profil a été demandé au moins une fois (réussi ou non)
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const reloadProfile = useCallback(async () => {
     if (!uid) return setProfile(null)
     try {
       setProfile(await api.profile(uid))
     } catch {
       /* hors ligne : on garde le profil connu */
+    } finally {
+      setLoadedFor(uid)
     }
   }, [uid])
+  const profileLoaded = !!uid && loadedFor === uid
 
   useEffect(() => {
     void reloadProfile()
@@ -52,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null)
   }, [])
 
-  return <Ctx.Provider value={{ ready, session, profile, setProfile, reloadProfile, signOut }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ ready, session, profile, profileLoaded, setProfile, reloadProfile, signOut }}>{children}</Ctx.Provider>
 }
 
 export function useAuth() {
