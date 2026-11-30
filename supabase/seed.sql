@@ -27,8 +27,10 @@ insert into public.rooms (id, building_id, floor, label, kind, bookable) values
   ('INFO-112', 'INFO', 1, null, null, true),
   -- Réseaux et Télécommunications (RT-012 et RT-115 sont aussi utilisées par l'Info)
   ('RT-001',    'RT', 0, null, null, true),
-  ('RT-006',    'RT', 0, null, null, true),
-  ('RT-006BIS', 'RT', 0, null, null, true),
+  -- 006 et 006 bis : une salle à cloison mobile, réservable seulement en entier (voir plus bas)
+  ('RT-006-006BIS', 'RT', 0, '006 / 006 bis', null, true),
+  ('RT-006',    'RT', 0, null, null, false),
+  ('RT-006BIS', 'RT', 0, null, null, false),
   ('RT-007',    'RT', 0, null, null, true),
   ('RT-012',    'RT', 0, null, null, true),
   ('RT-102',    'RT', 1, null, null, true),
@@ -77,5 +79,8 @@ on conflict (id) do nothing;
 
 -- Noms bruts Formadep dont la normalisation ne suffit pas
 insert into public.room_aliases (alias, room_id) values
-  ('RT-006_006BIS', 'RT-006')
-on conflict (alias) do nothing;
+  ('RT-006_006BIS', 'RT-006-006BIS')
+on conflict (alias) do update set room_id = excluded.room_id;
+
+-- Salles à cloison mobile : on réserve la salle entière, on retrouve un prof dans la partie exacte
+update public.rooms set part_of = 'RT-006-006BIS', bookable = false where id in ('RT-006', 'RT-006BIS');

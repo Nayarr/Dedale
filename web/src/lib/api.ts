@@ -19,7 +19,7 @@ async function run<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promi
 }
 
 export const api = {
-  rooms: () => run<Room[]>(supabase.from('rooms').select('id,building_id,floor,label,bookable').eq('active', true).order('id')),
+  rooms: () => run<Room[]>(supabase.from('rooms').select('id,building_id,floor,label,bookable,part_of').eq('active', true).order('id')),
 
   roomStatus: (at?: Date) => run<RoomStatus[]>(supabase.rpc('room_status', at ? { p_at: at.toISOString() } : {})),
 

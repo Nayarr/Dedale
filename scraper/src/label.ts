@@ -59,7 +59,7 @@ export function splitLabel(input: string): Label {
 
 /**
  * Code de salle normalisé, préfixé par le bâtiment du site de Vitry :
- *   'INFO-017', 'RT-006BIS', 'CH-035' (Chimie : '035', 'CH 035', 'CH35'), 'GEA-04' (GEA : '04'),
+ *   'INFO-017', 'RT-006BIS', 'RT-006-006BIS' (006 et 006 bis ensemble), 'CH-035' (Chimie : '035', 'CH 035', 'CH35'), 'GEA-04' (GEA : '04'),
  *   'AMPHI-CHIMIE', 'AMPHI-RT'
  * ou null si le texte n'est pas une salle ('DISTANCIEL', 'en attente de salle'…).
  */
@@ -67,6 +67,9 @@ export function normalizeRoom(raw: string): string | null {
   const s = raw.trim().toUpperCase().replace(/[._]+$/, "");
   let m: RegExpMatchArray | null;
   if ((m = s.match(/^RT-AMPHI\b/))) return "AMPHI-RT";
+  // deux parties d'une salle à cloison mobile réservées ensemble : 'RT-006_006BIS' -> 'RT-006-006BIS'
+  if ((m = s.match(/^(INFO|RT)-(\d{3})(BIS)?[_/+\s]+(\d{3})(BIS)?\b/)))
+    return `${m[1]}-${m[2]}${m[3] ?? ""}-${m[4]}${m[5] ?? ""}`;
   if ((m = s.match(/^(INFO|RT)-(\d{3})(BIS)?/))) return `${m[1]}-${m[2]}${m[3] ?? ""}`;
   if ((m = s.match(/^CH\s?(\d{2,3})\b/))) return `CH-${m[1]!.padStart(3, "0")}`;
   if ((m = s.match(/^(?:SALLE\s+)?(\d{3})\b/))) return `CH-${m[1]}`;
