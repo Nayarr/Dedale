@@ -17,6 +17,9 @@ export interface SiteSnapshot {
   updatedAt: string
 }
 
+/** Une présence qui commence dans moins d'une heure devient « ma présence » (carte à valider). */
+export const IMMINENT_MIN = 60
+
 interface SiteState {
   data: SiteSnapshot | null
   loading: boolean
@@ -25,6 +28,8 @@ interface SiteState {
   online: boolean
   error: string | null
   myPresence: LivePresence | null
+  /** mes réservations plus tard dans la semaine (au-delà d'une heure), de la plus proche à la plus lointaine */
+  myReservations: LivePresence[]
   refresh: () => Promise<void>
   roomsById: Map<string, Room>
 }
@@ -124,11 +129,19 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     }
   }, [uid, refresh])
 
-  const myPresence = useMemo(() => data?.live.find((p) => p.user_id === uid) ?? null, [data, uid])
+  // Ma présence « du moment » : en cours, ou qui commence dans l'heure (à valider sur place).
+  // Les réservations plus lointaines de la semaine sont listées à part.
+  const minute = Math.floor(Date.now() / 60_000)
+  const { myPresence, myReservations } = useMemo(() => {
+    const mine = (data?.live ?? []).filter((p) => p.user_id === uid).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    const soon = minute * 60_000 + IMMINENT_MIN * 60_000
+    const current = mine.find((p) => new Date(p.starts_at).getTime() <= soon) ?? null
+    return { myPresence: current, myReservations: mine.filter((p) => p !== current && new Date(p.starts_at).getTime() > soon) }
+  }, [data, uid, minute])
   const roomsById = useMemo(() => new Map((data?.rooms ?? []).map((r) => [r.id, r])), [data])
 
   return (
-    <Ctx.Provider value={{ data, loading: loading && !data, stale: stale || !online, online, error, myPresence, refresh, roomsById }}>
+    <Ctx.Provider value={{ data, loading: loading && !data, stale: stale || !online, online, error, myPresence, myReservations, refresh, roomsById }}>
       {children}
     </Ctx.Provider>
   )

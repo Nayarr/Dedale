@@ -10,11 +10,11 @@ import { useNow } from '../state/hooks'
 import { useSite } from '../state/site'
 import { useSettings } from '../state/settings'
 import { Avatars, Banner, Sheet, Shapes, StatusPill, useToast } from '../components/ui'
-import { PendingPresenceCard } from '../components/PresenceCards'
+import { PendingPresenceCard, UpcomingReservations } from '../components/PresenceCards'
 
 /** Écrans 15 (présence en cours) et 16 (prolonger). */
 export function Presence() {
-  const { myPresence, data, roomsById, refresh, stale } = useSite()
+  const { myPresence, myReservations, data, roomsById, refresh, stale } = useSite()
   const now = useNow(15_000)
   const toast = useToast()
   const [extend, setExtend] = useState(false)
@@ -24,7 +24,10 @@ export function Presence() {
     return (
       <main className="screen pad stack gap-16">
         <h1 className="t-title">Ma présence</h1>
-        <div className="card t-muted">Aucune présence en cours. Choisis une salle libre et touche « J'y vais ».</div>
+        <div className="card t-muted">
+          Aucune présence en cours. Choisis une salle libre et touche « J'y vais », ou réserve un créneau plus tard dans la semaine depuis la fiche d'une salle.
+        </div>
+        <UpcomingReservations items={myReservations} />
         <Link to="/" className="btn btn-primary block">
           Voir les salles libres
         </Link>
@@ -121,6 +124,7 @@ export function Presence() {
             </div>
           </section>
         )}
+        <UpcomingReservations items={myReservations} title="Plus tard cette semaine" />
       </div>
       <ExtendSheet open={extend} onClose={() => setExtend(false)} p={p} limitClass={status?.free_until ?? null} />
       <PresenceReminders p={p} classStart={status?.free_until ?? null} />

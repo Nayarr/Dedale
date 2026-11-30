@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import type { LivePresence } from '../lib/types'
 import { api } from '../lib/api'
-import { addMin, fmtTime } from '../lib/time'
+import { addMin, fmtLongDay, fmtTime } from '../lib/time'
 import { StatusPill, useToast } from './ui'
 import { useSite } from '../state/site'
 
@@ -55,6 +55,56 @@ export function PendingPresenceCard({ p }: { p: LivePresence }) {
     </section>
   )
 }
+
+/** Mes réservations plus tard dans la semaine, avec annulation. */
+export function UpcomingReservations({ items, title = 'Mes réservations à venir' }: { items: LivePresence[]; title?: string }) {
+  const { refresh } = useSite()
+  const toast = useToast()
+  const [busy, setBusy] = useState<string | null>(null)
+  if (!items.length) return null
+
+  async function cancel(p: LivePresence) {
+    setBusy(p.id)
+    try {
+      await api.leave(p.id)
+      toast(`Réservation ${p.room_id} annulée.`)
+      await refresh()
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section className="stack gap-8" aria-label={title}>
+      <h2 className="t-h2">{title}</h2>
+      <ul className="list-card">
+        {items.map((p) => (
+          <li key={p.id} className="list-item row gap-12">
+            <span className="grow">
+              <Link to={`/salle/${p.room_id}`} className="t-code" style={{ textDecoration: 'none' }}>
+                {p.room_id}
+              </Link>
+              <br />
+              <span className="t-caption">
+                {capitalize(fmtLongDay(p.starts_at))} · {fmtTime(p.starts_at)} → {fmtTime(p.ends_at)} · {modeLabel(p)}
+              </span>
+            </span>
+            <button className="btn btn-secondary btn-sm" disabled={busy === p.id} onClick={() => void cancel(p)}>
+              Annuler
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="help" style={{ margin: 0 }}>
+        Le jour J, valide « On y est » sur place dans les 15 min après l'heure prévue, sinon la salle est libérée.
+      </p>
+    </section>
+  )
+}
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Rappel compact d'une présence en cours (accueil). */
 export function CurrentPresenceLink({ p }: { p: LivePresence }) {

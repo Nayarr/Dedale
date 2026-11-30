@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BellRing, ChevronLeft, Minus, Plus, Users, VolumeX } from 'lucide-react'
+import { BellRing, CalendarPlus, ChevronLeft, Minus, Plus, Users, VolumeX } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, buildDayPlan, endOptions, floorLong, STATE_LABEL } from '../lib/rooms'
-import { addMin, fmtAgo, fmtTime } from '../lib/time'
-import type { LivePresence, PresenceMode, RoomState, RoomStatus } from '../lib/types'
+import { addMin, atParis, dayKey, fmtAgo, fmtDay, fmtTime, reservableDays } from '../lib/time'
+import type { ClassRow, LivePresence, PresenceMode, RoomState, RoomStatus } from '../lib/types'
 import { askPermission, schedule } from '../lib/notify'
 import { useNow } from '../state/hooks'
 import { useSite } from '../state/site'
 import { useSettings } from '../state/settings'
+import { useFilters } from '../state/filters'
 import { Avatars, Banner, DayPlan, Sheet, Shapes, StatusPill, useToast } from '../components/ui'
 
 /** Écrans 09 (libre), 10 (partagée), 11 (ne pas déranger), 12 (cours), + feuilles 13 (J'y vais) et 17 (signaler). */
@@ -22,7 +23,7 @@ export function Room() {
   const room = roomsById.get(id)
   const status = data?.statuses.find((s) => s.room_id === id)
   const [mode, setMode] = useState<PresenceMode>('open')
-  const [go, setGo] = useState(false)
+  const [go, setGo] = useState<null | 'now' | 'later'>(null)
   const [report, setReport] = useState<null | 'occupied' | 'empty'>(null)
 
   const here = useMemo(() => (data?.live ?? []).filter((p) => p.room_id === id), [data, id])
@@ -119,11 +120,11 @@ export function Room() {
               </div>
             )}
             {state === 'shared' && <Banner kind="info">Le groupe est en mode ouvert : tu peux le rejoindre.</Banner>}
-            <button className="btn btn-primary block" disabled={!canGo} onClick={() => setGo(true)}>
+            <button className="btn btn-primary block" disabled={!canGo} onClick={() => setGo('now')}>
               {state === 'shared' ? 'Rejoindre' : "J'y vais"}
               {status.free_until ? ` · jusqu'à ${fmtTime(defaultEnd(now, status.free_until))}` : ''}
             </button>
-            {busyElsewhere && <p className="help">Tu as déjà une présence en {busyElsewhere.room_id}. Termine-la d'abord.</p>}
+            {busyElsewhere && <p className="help">Tu es déjà en {busyElsewhere.room_id} en ce moment. Tu peux quand même réserver un autre créneau.</p>}
             <button className="btn btn-text" disabled={stale} onClick={() => setReport('occupied')}>
               Signaler : salle occupée
             </button>
@@ -156,15 +157,20 @@ export function Room() {
             </Link>
           </>
         )}
+        {room.bookable && (
+          <button className="btn btn-secondary block" disabled={stale} onClick={() => setGo('later')}>
+            <CalendarPlus size={18} aria-hidden /> Réserver un créneau cette semaine
+          </button>
+        )}
       </div>
 
       <GoSheet
-        open={go}
-        onClose={() => setGo(false)}
+        open={go !== null}
+        later={go === 'later'}
+        onClose={() => setGo(null)}
         roomId={id}
-        status={status}
         presences={here}
-        initialMode={state === 'shared' ? 'open' : mode}
+        initialMode={state === 'shared' && go === 'now' ? 'open' : mode}
         onDone={() => navigate('/presence')}
       />
       <ReportSheet open={report !== null} initial={report ?? 'occupied'} onClose={() => setReport(null)} roomId={id} />
@@ -247,52 +253,93 @@ function GoSheet(props: {
   open: boolean
   onClose: () => void
   roomId: string
-  status: RoomStatus
   presences: LivePresence[]
   initialMode: PresenceMode
+  /** ouverte depuis « Réserver un créneau » : jour et heure à choisir */
+  later: boolean
   onDone: () => void
 }) {
-  const { open, onClose, roomId, status, presences, initialMode, onDone } = props
+  const { open, onClose, roomId, presences, initialMode, later, onDone } = props
   const now = useNow()
   const toast = useToast()
   const { refresh } = useSite()
+  const { slot } = useFilters()
+  const days = reservableDays(now)
+  const today = dayKey(now)
   const [mode, setMode] = useState<PresenceMode>(initialMode)
-  const [offset, setOffset] = useState(0)
+  const [day, setDay] = useState(today)
+  // aujourd'hui : décalage en minutes (0 = maintenant) ; null = heure choisie (fromTime)
+  const [offset, setOffset] = useState<number | null>(0)
+  const [fromTime, setFromTime] = useState('10:00')
   const [end, setEnd] = useState<number | null>(null)
   const [size, setSize] = useState(1)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [classes, setClasses] = useState<ClassRow[] | null>(null)
   const [lastOpen, setLastOpen] = useState(false)
   if (open !== lastOpen) {
     setLastOpen(open)
     if (open) {
       setMode(initialMode)
-      setOffset(0)
       setEnd(null)
       setError(null)
+      if (later) {
+        // créneau cherché avec « Plus tard » s'il tombe dans la semaine, sinon demain (ou aujourd'hui) à 10 h
+        const fromSlot = slot.mode === 'later' && days.includes(slot.day)
+        setDay(fromSlot ? slot.day : (days.find((d) => d !== today) ?? today))
+        setFromTime(fromSlot ? slot.from : '10:00')
+        setOffset(null)
+      } else {
+        setDay(today)
+        setOffset(0)
+      }
     }
   }
 
-  // limite : prochain cours ou prochain groupe « ne pas déranger »
-  const nextDnd = presences.filter((p) => p.mode === 'dnd' && new Date(p.starts_at) > now).map((p) => new Date(p.starts_at))
-  const limits = [status.free_until ? new Date(status.free_until) : null, ...nextDnd].filter(Boolean) as Date[]
+  // cours de la salle le jour choisi (aujourd'hui compris : le planning peut avoir changé)
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    setClasses(null)
+    api
+      .dayClasses(day, roomId)
+      .then((c) => !cancelled && setClasses(c.filter((x) => !x.cancelled)))
+      .catch(() => !cancelled && setClasses([]))
+    return () => {
+      cancelled = true
+    }
+  }, [open, day, roomId])
+
+  const isToday = day === today
+  const start =
+    isToday && offset !== null
+      ? offset
+        ? new Date(Math.ceil(addMin(now, offset).getTime() / 300_000) * 300_000)
+        : now
+      : atParis(day, fromTime)
+  const past = start.getTime() < now.getTime() - 60_000
+  const during = (classes ?? []).find((c) => new Date(c.starts_at) <= start && new Date(c.ends_at) > start)
+  // limite : prochain cours dans la salle ou prochain groupe « ne pas déranger »
+  const nextClass = (classes ?? []).map((c) => new Date(c.starts_at)).filter((d) => d > start)
+  const nextDnd = presences.filter((p) => p.mode === 'dnd' && new Date(p.starts_at) > start).map((p) => new Date(p.starts_at))
+  const limits = [...nextClass, ...nextDnd]
   const limit = limits.length ? new Date(Math.min(...limits.map((d) => d.getTime()))) : null
-  const start = offset ? new Date(Math.ceil(addMin(now, offset).getTime() / 300_000) * 300_000) : now
-  const options = endOptions(start, 120, limit)
+  const options = during || past ? [] : endOptions(start, 120, limit)
   const chosen = options.find((o) => o.getTime() === end) ?? options[Math.min(2, options.length - 1)]
-  const someoneThere = presences.some((p) => new Date(p.starts_at) <= now) || status.people > 0
+  const someoneThere = presences.some((p) => new Date(p.starts_at) <= start && new Date(p.effective_end) > start)
+  const later_ = start.getTime() - now.getTime() > 5 * 60_000
 
   async function confirm() {
     if (!chosen) return
     setBusy(true)
     setError(null)
     try {
-      await api.startPresence({ roomId, mode, endsAt: chosen, startsAt: offset ? start : undefined, groupSize: size, note })
+      await api.startPresence({ roomId, mode, endsAt: chosen, startsAt: later_ ? start : undefined, groupSize: size, note })
       await refresh()
       toast(
-        offset
-          ? `C'est noté : ${roomId} à ${fmtTime(start)}. Valide « On y est » en arrivant.`
+        later_
+          ? `C'est réservé : ${roomId} ${isToday ? '' : dayLabel(day, today) === 'demain' ? 'demain ' : `le ${dayLabel(day, today).toLowerCase()} `}à ${fmtTime(start)}. Valide « On y est » en arrivant.`
           : `Tu es en ${roomId} jusqu'à ${fmtTime(chosen)}.`,
       )
       onClose()
@@ -305,7 +352,7 @@ function GoSheet(props: {
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={`J'y vais en ${roomId}`}>
+    <Sheet open={open} onClose={onClose} title={later ? `Réserver ${roomId}` : `J'y vais en ${roomId}`}>
       <div className="stack gap-16">
         <div className="segmented" role="group" aria-label="Mode">
           <button aria-pressed={mode === 'open'} onClick={() => setMode('open')}>
@@ -316,27 +363,80 @@ function GoSheet(props: {
           </button>
         </div>
         <div className="stack gap-8">
-          <span className="t-strong">J'arrive</span>
-          <div className="options" role="group" aria-label="Heure d'arrivée">
-            {[0, 15, 30, 60].map((m) => (
+          <span className="t-strong">Jour</span>
+          <div className="options" role="group" aria-label="Jour">
+            {days.map((d) => (
               <button
-                key={m}
+                key={d}
                 className="option"
-                aria-pressed={offset === m}
+                aria-pressed={day === d}
                 onClick={() => {
-                  setOffset(m)
+                  setDay(d)
                   setEnd(null)
+                  if (d !== today) setOffset(null)
                 }}
               >
-                {m === 0 ? 'Maintenant' : m === 60 ? 'Dans 1 h' : `Dans ${m} min`}
+                {d === today ? 'Auj.' : cap(dayLabel(d, today))}
               </button>
             ))}
           </div>
-          {offset > 0 && <span className="help">Valide « On y est » sur place dans les 15 min après {fmtTime(start)}, sinon la salle est libérée.</span>}
+          {days.length < 5 && <span className="help">Réservation possible jusqu'à la fin de la semaine.</span>}
+        </div>
+        <div className="stack gap-8">
+          <span className="t-strong">J'arrive</span>
+          {isToday && (
+            <div className="options" role="group" aria-label="Heure d'arrivée">
+              {[0, 15, 30, 60].map((m) => (
+                <button
+                  key={m}
+                  className="option"
+                  aria-pressed={offset === m}
+                  onClick={() => {
+                    setOffset(m)
+                    setEnd(null)
+                  }}
+                >
+                  {m === 0 ? 'Maintenant' : m === 60 ? 'Dans 1 h' : `Dans ${m} min`}
+                </button>
+              ))}
+              <button className="option" aria-pressed={offset === null} onClick={() => setOffset(null)}>
+                Autre heure
+              </button>
+            </div>
+          )}
+          {(!isToday || offset === null) && (
+            <label className="field">
+              <span className="input">
+                <input
+                  type="time"
+                  step={900}
+                  min="07:00"
+                  max="20:00"
+                  aria-label="Heure d'arrivée"
+                  value={fromTime}
+                  onChange={(e) => {
+                    setFromTime(e.target.value)
+                    setEnd(null)
+                  }}
+                />
+              </span>
+            </label>
+          )}
+          {later_ && !during && !past && (
+            <span className="help">Valide « On y est » sur place dans les 15 min après {fmtTime(start)}, sinon la salle est libérée.</span>
+          )}
         </div>
         <div className="stack gap-8">
           <span className="t-strong">Jusqu'à</span>
-          {options.length === 0 ? (
+          {classes === null ? (
+            <p className="help">Vérification du planning…</p>
+          ) : past ? (
+            <p className="help error">Cette heure est déjà passée.</p>
+          ) : during ? (
+            <p className="help error">
+              Cours dans cette salle de {fmtTime(during.starts_at)} à {fmtTime(during.ends_at)}.
+            </p>
+          ) : options.length === 0 ? (
             <p className="help error">Un cours commence trop tôt pour s'installer.</p>
           ) : (
             <div className="options" role="group" aria-label="Heure de fin">
@@ -349,7 +449,7 @@ function GoSheet(props: {
           )}
           <span className="help">
             2 h maximum, prolongeable sur place.
-            {status.free_until ? ` Cours à ${fmtTime(status.free_until)} dans cette salle.` : ''}
+            {nextClass[0] ? ` Cours à ${fmtTime(nextClass[0])} dans cette salle.` : ''}
           </span>
         </div>
         <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -376,14 +476,24 @@ function GoSheet(props: {
             {error}
           </p>
         )}
-        <button className="btn btn-primary block" disabled={busy || !chosen} onClick={() => void confirm()}>
-          Confirmer · {roomId} {chosen ? `jusqu'à ${fmtTime(chosen)}` : ''}
+        <button className="btn btn-primary block" disabled={busy || !chosen || classes === null} onClick={() => void confirm()}>
+          Confirmer · {roomId}
+          {chosen ? (later_ ? ` ${isToday ? '' : `${dayLabel(day, today)} `}${fmtTime(start)} → ${fmtTime(chosen)}` : ` jusqu'à ${fmtTime(chosen)}`) : ''}
         </button>
       </div>
     </Sheet>
   )
 }
 
+/** « Ven. 4 » (ou « demain »). */
+function dayLabel(day: string, today: string): string {
+  const tomorrow = dayKey(addMin(atParis(today, '12:00'), 24 * 60))
+  if (day === tomorrow) return 'demain'
+  const s = fmtDay(atParis(day, '12:00')).replace(/\s\S+$/, '')
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 function ReportSheet({ open, onClose, roomId, initial }: { open: boolean; onClose: () => void; roomId: string; initial: 'occupied' | 'empty' }) {
   const [kind, setKind] = useState<'occupied' | 'empty'>(initial)
   const [note, setNote] = useState('')

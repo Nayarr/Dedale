@@ -74,6 +74,24 @@ export function fmtAgo(d: D, now: D = new Date()): string {
   return `il y a ${fmtDuration(m * MIN)}`
 }
 
+/**
+ * Jours où l'on peut réserver : d'aujourd'hui au dimanche de la semaine en cours (règle de la base,
+ * presence_max_weeks_ahead = 0), sans le samedi ni le dimanche sauf si c'est aujourd'hui.
+ */
+export function reservableDays(now: D): string[] {
+  const out: string[] = []
+  const today = dayKey(now)
+  let cur = atParis(today, '12:00')
+  for (;;) {
+    const wd = new Date(cur).getUTCDay()
+    if (wd !== 0 && wd !== 6) out.push(dayKey(cur))
+    else if (dayKey(cur) === today) out.push(today)
+    if (wd === 0) break
+    cur = addMin(cur, 24 * 60)
+  }
+  return out
+}
+
 /** Jours ouvrés proposés pour un créneau : aujourd'hui puis les 3 suivants (hors week-end). */
 export function nextSchoolDays(now: D, count = 4): string[] {
   const out: string[] = []
