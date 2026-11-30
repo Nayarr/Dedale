@@ -7,16 +7,33 @@ import { useNow } from '../state/hooks'
 
 const DURATIONS = [30, 60, 120, 180]
 
-/** Écran 06 : choisir un créneau (maintenant ou plus tard). */
-export function SlotSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Jours proposés : aujourd'hui (si jour de cours) et les suivants, 5 jours de cours. */
+const DAY_COUNT = 5
+
+/** Créneau « plus tard » par défaut : dans une heure aujourd'hui, sinon le prochain jour à 8 h. */
+function laterSlot(base: Slot, now: Date): Slot {
+  const days = nextSchoolDays(now, DAY_COUNT)
+  const todayKey = dayKey(now)
+  const start = addMin(now, 60)
+  const today = days[0] === todayKey && dayKey(start) === todayKey && fmtTime(start) < '18:00'
+  const day = today ? todayKey : days.find((d) => d !== todayKey)!
+  const from = today ? fmtTime(new Date(Math.ceil(start.getTime() / 1_800_000) * 1_800_000)) : '08:00'
+  return { ...base, mode: 'later', day, from, to: fmtTime(addMin(atParis(day, from), 120)) }
+}
+
+/**
+ * Écran 06 : choisir un créneau.
+ * `laterOnly` (bouton « Plus tard » de la vue PC) : directement les jours et horaires, sans le choix Maintenant / Plus tard.
+ */
+export function SlotSheet({ open, onClose, laterOnly = false }: { open: boolean; onClose: () => void; laterOnly?: boolean }) {
   const { slot, setSlot, building } = useFilters()
   const now = useNow()
   const [draft, setDraft] = useState<Slot>(slot)
   const [count, setCount] = useState<number | null>(null)
 
   useEffect(() => {
-    if (open) setDraft(slot)
-  }, [open, slot])
+    if (open) setDraft(laterOnly && slot.mode !== 'later' ? laterSlot(slot, new Date()) : slot)
+  }, [open, slot, laterOnly])
 
   const { from, to } = slotRange(draft, now)
   const valid = to > from && (draft.mode === 'now' || to > now)
@@ -40,7 +57,7 @@ export function SlotSheet({ open, onClose }: { open: boolean; onClose: () => voi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, valid, from.getTime(), to.getTime(), building])
 
-  const days = nextSchoolDays(now)
+  const days = nextSchoolDays(now, DAY_COUNT)
   const todayKey = dayKey(now)
   const setLaterDuration = (m: number) => {
     const start = atParis(draft.day, draft.from)
@@ -48,24 +65,18 @@ export function SlotSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Quand ?">
+    <Sheet open={open} onClose={onClose} title={laterOnly ? 'Plus tard' : 'Quand ?'}>
       <div className="stack gap-16">
-        <div className="segmented" role="group" aria-label="Moment">
-          <button aria-pressed={draft.mode === 'now'} onClick={() => setDraft({ ...draft, mode: 'now' })}>
-            Maintenant
-          </button>
-          <button
-            aria-pressed={draft.mode === 'later'}
-            onClick={() => {
-              const start = addMin(now, 60)
-              const day = dayKey(now) === dayKey(start) && fmtTime(start) < '18:00' ? todayKey : days[1]
-              const fromH = day === todayKey ? fmtTime(new Date(Math.ceil(start.getTime() / 1_800_000) * 1_800_000)) : '08:00'
-              setDraft({ ...draft, mode: 'later', day, from: fromH, to: fmtTime(addMin(atParis(day, fromH), 120)) })
-            }}
-          >
-            Plus tard
-          </button>
-        </div>
+        {!laterOnly && (
+          <div className="segmented" role="group" aria-label="Moment">
+            <button aria-pressed={draft.mode === 'now'} onClick={() => setDraft({ ...draft, mode: 'now' })}>
+              Maintenant
+            </button>
+            <button aria-pressed={draft.mode === 'later'} onClick={() => setDraft(draft.mode === 'later' ? draft : laterSlot(draft, now))}>
+              Plus tard
+            </button>
+          </div>
+        )}
 
         {draft.mode === 'now' ? (
           <div className="stack gap-8">
