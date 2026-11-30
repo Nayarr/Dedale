@@ -1,57 +1,190 @@
+<div align="center">
+
+<img src="web/public/icon-192.png" alt="" width="96" />
+
 # Dédale
 
-PWA pour trouver une salle libre à l'IUT Créteil-Vitry (site de Vitry, 122 rue Paul Armangot) : emplois du temps récupérés sur Formadep360, présences « j'y vais » et signalements entre étudiants.
+**Trouve une salle libre à l'IUT Créteil-Vitry, en deux secondes.**
 
-## Organisation
+Les emplois du temps de Formadep360, croisés avec ce que les étudiants annoncent
+(« j'y vais », « salle occupée ») : on voit d'un coup d'œil où travailler, et pour combien de temps.
+
+![React](https://img.shields.io/badge/React_19-20232a?logo=react&logoColor=61dafb)
+![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ecf8e?logo=supabase&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8?logo=pwa&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ed?logo=docker&logoColor=white)
+
+</div>
+
+> Site de Vitry (122 rue Paul Armangot) : bâtiments **Info**, **R&T**, **Chimie** et **GEA**, 52 salles.
+> Connexion réservée aux adresses UPEC (`u-pec.fr`, `etu.u-pec.fr`), par code à 6 chiffres, sans mot de passe.
+
+---
+
+## Aperçu
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/connexion.png" alt="Écran de connexion" width="230" /></td>
+    <td align="center"><img src="docs/screens/accueil.png" alt="Salles libres" width="230" /></td>
+    <td align="center"><img src="docs/screens/salle.png" alt="Fiche d'une salle" width="230" /></td>
+    <td align="center"><img src="docs/screens/moi.png" alt="Profil et réglages" width="230" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Connexion par code</sub></td>
+    <td align="center"><sub>Salles libres maintenant</sub></td>
+    <td align="center"><sub>Fiche salle et « J'y vais »</sub></td>
+    <td align="center"><sub>Moi et réglages</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screens/pc.png" alt="Vue PC : filtres, liste des salles et détail" width="900" />
+  <br /><sub>Sur PC (≥ 1024 px) : filtres · liste · détail de la salle sur un seul écran</sub>
+</p>
+
+---
+
+## Sommaire
+
+- [Fonctionnalités](#fonctionnalités)
+- [Architecture](#architecture)
+- [Lancer le projet](#lancer-le-projet)
+- [Développement au quotidien](#développement-au-quotidien)
+- [Règles métier](#règles-métier)
+- [API pour le front](#api-pour-le-front)
+- [Health check](#health-check)
+- [Mise en production](#mise-en-production)
+- [Structure du dépôt](#structure-du-dépôt)
+- [Dépannage](#dépannage)
+
+---
+
+## Fonctionnalités
+
+### Salles libres, maintenant ou plus tard
+
+L'accueil donne le nombre de salles libres et leur liste, sur le créneau choisi
+(maintenant, ou un jour et une heure à venir) et pour une durée (30 min à 3 h).
+Filtres par bâtiment et par étage. Chaque salle dit jusqu'à quand elle reste libre.
+
+### Fiche salle
+
+Le planning du jour, cours par cours, avec les trous entre deux séances. On y
+annonce sa venue en deux modes :
+
+- **Ouvert à tous** : d'autres peuvent rejoindre ;
+- **Ne pas déranger** : la salle apparaît prise, personne ne peut rejoindre.
+
+Si des gens sans l'appli occupent la salle, on la **signale** ; si une salle
+« ne pas déranger » est en fait vide, on le dit aussi, et l'annonce tombe.
+
+### Présence
+
+« J'y vais » → « On y est » (dans les 15 min) → « On part ». Prolongeable sur
+place, coupée automatiquement au début du cours suivant. Rappels par
+notification locale : valider sa présence, cours dans 10 min, salle libérée.
+
+### Profs
+
+Recherche d'un prof dans les emplois du temps : en cours (où, jusqu'à quand),
+entre deux cours, ou sans cours aujourd'hui. On peut suivre ses profs pour les
+retrouver d'un geste. C'est l'emploi du temps, jamais une position.
+
+### Temps réel et hors ligne
+
+Les présences et signalements arrivent en direct (Supabase Realtime). Sans
+réseau, la dernière liste reçue reste affichée avec son heure. L'appli
+s'installe sur iPhone et Android comme une appli native (PWA).
+
+---
+
+## Architecture
 
 ```
-supabase/
-  migrations/      schéma, règles d'accès (RLS), fonctions métier
-  seed.sql         bâtiments et 52 salles du site de Vitry
-  tests/database/  tests pgTAP des règles (supabase test db)
-  config.toml      config locale (hook d'inscription, ports 553xx)
-scraper/           Formadep -> Supabase (Node/TS), tests sur des pages Formadep réelles
-web/               appli React (PWA installable) : mobile + vue PC
-.github/workflows/ scrape.yml (planifié), ci.yml (tests)
-docs/              analyse de Formadep, plans
-tools/             prototype Python d'origine, scripts de prod et de Docker
-docker/            images de l'appli (Caddy) et du scraper, lancées par compose.yaml
+┌────────────────────────────────────────────────────────────────────┐
+│  web/   React 19 · TypeScript · Vite · PWA             :5180 (dev)  │
+│         mobile + vue PC, servie en statique par Caddy  :8080 (prod) │
+└───────────────────────────────┬────────────────────────────────────┘
+                                │ supabase-js (REST, RPC, Realtime)
+┌───────────────────────────────▼────────────────────────────────────┐
+│  Supabase   Postgres · Auth (code par e-mail) · Realtime   :55321   │
+│  RLS sur chaque table, règles métier en fonctions SQL (RPC)         │
+└───────────────────────────────▲────────────────────────────────────┘
+                                │ service role
+┌───────────────────────────────┴────────────────────────────────────┐
+│  scraper/   Node · TypeScript      Formadep360 → table classes      │
+│  lancé par GitHub Actions : 3 fois par jour en semaine + dimanche   │
+└────────────────────────────────────────────────────────────────────┘
 ```
 
-## Développement local
+### Choix structurants
 
-Pré-requis : Node 22, Docker Desktop, Supabase CLI.
+| Décision | Raison |
+|---|---|
+| Pas de backend maison : tout passe par Supabase | Les règles (créneaux, modes, contestations) vivent en SQL, protégées par la RLS : le front ne peut pas les contourner. |
+| Connexion par code à 6 chiffres | Pas de mot de passe à retenir ; le domaine UPEC est vérifié par un hook à l'inscription. |
+| Un cours reprend toujours la main | L'emploi du temps officiel prime sur les annonces des étudiants. |
+| Scraper séparé, planifié | Formadep est lent et à états (session, postback) : on le lit en tâche de fond, l'appli ne l'interroge jamais. |
+
+---
+
+## Lancer le projet
+
+### Prérequis
+
+- [Node 22](https://nodejs.org/)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (pour Supabase en local)
+- [Supabase CLI](https://supabase.com/docs/guides/cli)
+
+### En 5 commandes
 
 ```powershell
+git clone https://github.com/Nayarr/Dedale.git
+cd Dedale
 npm install
-npm run db:start          # Supabase local (API http://127.0.0.1:55321, Studio http://127.0.0.1:55323)
-npm run db:reset          # réapplique migrations + seed
-npm run db:test           # tests SQL des règles (pgTAP)
-npm run test:unit         # tests du scraper (pages Formadep réelles)
-npm run test:e2e          # tests E2E de l'API comme le front : comptes, RLS, RPC, temps réel
-npm run health            # health check (local : lit `supabase status`)
-npm run scrape -- --dry-run   # scraper sans base, affiche le JSON
-npm run dev               # appli sur http://localhost:5180
-npm run test:web          # tests de la logique d'affichage (heures de Paris, planning, listes)
+npm run db:start          # Supabase local + migrations + seed (bâtiments et salles)
 ```
 
-L'appli lit `web/.env.local` (non versionné) : copier `web/.env.example` et y mettre `API_URL` et `ANON_KEY` de `supabase status`.
-En local, les e-mails de connexion (code à 6 chiffres) arrivent dans Mailpit : http://127.0.0.1:55324.
+Copier `web/.env.example` en `web/.env.local` et y coller la clé **Publishable**
+affichée par `supabase status` :
 
-Les tests E2E créent leurs propres comptes `e2e-…@etu.u-pec.fr` et une promo de test, puis suppriment tout.
-Après un `npm run db:reset`, redémarrer la pile (`supabase stop` puis `supabase start`) si le temps réel ne répond plus.
+```powershell
+Copy-Item web/.env.example web/.env.local
+supabase status           # copier « Publishable » dans VITE_SUPABASE_ANON_KEY
+```
 
-Lancer le scraper sur la base locale (clés de `supabase status`) :
+Récupérer les emplois du temps dans la base locale (clé **Secret** de `supabase status`) :
 
 ```powershell
 $env:SUPABASE_URL="http://127.0.0.1:55321"; $env:SUPABASE_SERVICE_ROLE_KEY="<Secret key>"; npm run scrape
 ```
 
-Variables du scraper : `SCRAPE_DEPS` (défaut `2,14,31,32`), `SCRAPE_WEEKS_AHEAD` (défaut 3), `SCRAPE_FROM` (date de référence, ex. `2026-10-05` pour rejouer une semaine passée).
+Puis lancer l'appli :
+
+```powershell
+npm run dev               # http://localhost:5180
+```
+
+Se connecter avec n'importe quelle adresse `…@etu.u-pec.fr` : en local, le code
+arrive dans **Mailpit**, sur http://127.0.0.1:55324.
+
+### Accès en local
+
+| Service | URL |
+|---|---|
+| Application | http://localhost:5180 |
+| API Supabase | http://127.0.0.1:55321 |
+| Studio (base de données) | http://127.0.0.1:55323 |
+| Mailpit (mails de connexion) | http://127.0.0.1:55324 |
 
 ### En conteneurs, comme en production
 
-`npm run dev` sert l'appli par Vite, sans service worker. Pour tester la version de production sur le PC (build figé, PWA active, repli SPA, en-têtes de cache), l'appli tourne dans Docker, servie en statique par Caddy, branchée sur le Supabase local :
+`npm run dev` sert l'appli par Vite, sans service worker. Pour tester la version
+de production (build figé, PWA active, repli SPA, en-têtes de cache), l'appli
+tourne dans Docker, servie par Caddy, branchée sur le Supabase local :
 
 ```powershell
 npm run db:start          # Supabase local d'abord
@@ -61,20 +194,50 @@ npm run docker:logs       # journaux de Caddy
 npm run docker:down       # arrête les conteneurs
 ```
 
-Les scripts lisent les clés dans `supabase status` (pas de `.env` à remplir). `docker:scrape` reprend `SCRAPE_DEPS`, `SCRAPE_WEEKS_AHEAD` et `SCRAPE_FROM` s'ils sont définis dans le terminal.
-Après une modification du code, relancer `npm run docker:up` (le build est refait). Fichiers : `compose.yaml`, `docker/` (Dockerfiles et `Caddyfile`), `tools/docker.mjs`.
+Les scripts lisent les clés dans `supabase status` : pas de `.env` à remplir.
+Après une modification du code, relancer `npm run docker:up` (le build est refait).
 
-### Sur le PC, branché sur le Supabase hébergé
+### Branché sur le Supabase hébergé
 
-Mêmes conteneurs, mais l'appli parle au vrai projet (vrais comptes, vrais mails), avec les clés de `.env.prod` :
+Mêmes conteneurs, mais l'appli parle au vrai projet (vrais comptes, vrais mails),
+avec les clés de `.env.prod` :
 
 ```powershell
-npm run docker:up:hosted  # appli sur http://localhost:8080, Supabase hébergé (pas besoin de db:start)
+npm run docker:up:hosted  # http://localhost:8080, pas besoin de db:start
 npm run dev:hosted        # ou en dev (Vite, http://localhost:5180), clés de web/.env.production.local
-npm run docker:down       # arrête
 ```
 
-Le scraper vers l'hébergé se lance avec `npm run prod:scrape`. Les mails de connexion demandent un SMTP : voir [docs/mails.md](docs/mails.md).
+Les mails de connexion demandent un SMTP : voir [docs/mails.md](docs/mails.md).
+
+---
+
+## Développement au quotidien
+
+```powershell
+npm run db:reset          # réapplique migrations + seed
+npm run db:test           # tests SQL des règles (pgTAP)
+npm run test:unit         # tests du scraper (pages Formadep réelles)
+npm run test:e2e          # tests E2E de l'API comme le front : comptes, RLS, RPC, temps réel
+npm run test:web          # logique d'affichage (heures de Paris, planning, listes)
+npm run typecheck         # TypeScript sur les trois paquets
+npm run health            # health check de la base locale
+npm run scrape -- --dry-run   # scraper sans base, affiche le JSON
+```
+
+Les tests E2E créent leurs propres comptes `e2e-…@etu.u-pec.fr` et une promo de
+test, puis suppriment tout.
+
+### Variables du scraper
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `SCRAPE_DEPS` | `2,14,31,32` | Départements Formadep à lire |
+| `SCRAPE_WEEKS_AHEAD` | `3` | Nombre de semaines à venir |
+| `SCRAPE_FROM` | aujourd'hui | Date de référence, ex. `2026-10-05` pour rejouer une semaine passée |
+
+`npm run docker:scrape` les reprend si elles sont définies dans le terminal.
+
+---
 
 ## Règles métier
 
@@ -92,9 +255,12 @@ Le scraper vers l'hébergé se lance avec `npm run prod:scrape`. Les mails de co
 - Mode **ouvert** : d'autres peuvent rejoindre. Mode **ne pas déranger** : impossible s'il y a déjà du monde ; personne ne peut rejoindre.
 - Une seule présence active par personne. « On part » libère la salle avant l'heure prévue.
 
-## API pour le front (supabase-js)
+---
 
-Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`, `live_presences`, `reports`, `announcements`, `profiles`.
+## API pour le front
+
+Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`,
+`live_presences`, `reports`, `announcements`, `profiles`.
 
 | Fonction (`supabase.rpc`) | Rôle |
 |---|---|
@@ -105,16 +271,32 @@ Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`, `live
 | `leave_presence({ p_presence_id })` | « on part » (ou annulation si pas commencé) |
 | `extend_presence({ p_presence_id, p_ends_at })` | prolonger sur place |
 | `report_room({ p_room_id, p_kind, p_note? })` | `occupied` (gens sans l'appli) / `empty` (personne ici) |
-| `teacher_status({ p_query?, p_names?, p_at? })` | profs dont le nom contient `p_query` (ou liste `p_names`) : `class` (en cours, salle, fin), `free` (sans cours jusqu'à `free_until`, dernier et prochain cours), `off` (pas de cours aujourd'hui, prochain cours) |
+| `teacher_status({ p_query?, p_names?, p_at? })` | profs dont le nom contient `p_query` (ou liste `p_names`) : `class`, `free` (jusqu'à `free_until`), `off` (pas de cours aujourd'hui) |
 | `teacher_classes({ p_name, p_from, p_to })` | séances d'un prof sur une période, sans doublons entre groupes |
 
-Les profs viennent de `classes.teacher` (vue `class_teachers` : un nom par ligne, sans « Autonomie … », « ABSENCE »…). C'est l'emploi du temps, pas une position.
+Les profs viennent de `classes.teacher` (vue `class_teachers` : un nom par ligne,
+sans « Autonomie … », « ABSENCE »…).
 
 Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 
+### Écrans
+
+| Écran | Route |
+|---|---|
+| Connexion, code, pseudo | (non connecté) |
+| Salles libres, créneau, présence à valider, hors ligne | `/` |
+| Fiche salle, J'y vais, signaler | `/salle/:id` |
+| Ma présence, prolonger, on part | `/presence` |
+| Profs : recherche, suivis, fiche | `/profs`, `/profs/:nom` |
+| Moi, réglages | `/moi` |
+| Carte | `/carte` |
+
+---
+
 ## Health check
 
-`npm run health` vérifie que l'API répond et renvoie les données dont l'appli a besoin :
+`npm run health` vérifie que l'API répond et renvoie les données dont l'appli a besoin.
+Le workflow `health.yml` le lance chaque matin de semaine et échoue (notification GitHub) en cas d'erreur.
 
 | Vérification | Erreur si | Avertissement si |
 |---|---|---|
@@ -126,23 +308,7 @@ Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 | salles reconnues | | moins de 70 % des séances reliées à une salle connue |
 | salles inconnues | | nouvelle salle vue dans Formadep, absente du catalogue |
 
-Le workflow `health.yml` le lance chaque matin de semaine et échoue (notification GitHub) en cas d'erreur.
-
-## Appli (web/)
-
-React + Vite, installable sur iPhone/Android (manifest + service worker) et utilisable sur PC (≥ 1024 px : filtres · liste · détail).
-
-| Écran | Route |
-|---|---|
-| Connexion, code, pseudo | (non connecté) |
-| Salles libres, créneau, aucune salle, présence à valider, hors ligne | `/` |
-| Fiche salle (libre, partagée, ne pas déranger, cours), J'y vais, signaler | `/salle/:id` |
-| Ma présence, prolonger, on part | `/presence` |
-| Profs : recherche, profs suivis, fiche (en cours, entre deux cours, pas de cours aujourd'hui) | `/profs`, `/profs/:nom` |
-| Moi, réglages | `/moi` |
-| Carte | `/carte` (en attente des plans d'étage) |
-
-Hors ligne, la dernière liste reçue reste affichée avec son heure. Les rappels (valider sa présence, cours dans 10 min, salle libérée) sont des notifications locales : elles partent tant que l'appli est ouverte ou en arrière-plan récent.
+---
 
 ## Mise en production
 
@@ -150,17 +316,70 @@ Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
 
 | Où | Variables | Pour |
 |---|---|---|
-| `.env.prod` (copie de `.env.prod.example`, non versionné) | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | scripts `npm run prod:*` lancés depuis ton PC |
+| `.env.prod` (copie de `.env.prod.example`, non versionné) | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | scripts `npm run prod:*` lancés depuis le PC |
 | `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement) | build de l'appli |
 | GitHub > Settings > Secrets and variables > Actions | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ; variables `SCHEDULED_JOBS=true`, `HEALTH_SCHOOL_PERIOD` | scraping et health check planifiés |
 
 1. Créer le projet (région européenne : Paris eu-west-3 ou Irlande eu-west-1), remplir `.env.prod`.
 2. `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
-   Avec `SUPABASE_DB_POOLER_HOST` rempli (bouton « Connect » du Dashboard > Session pooler), ces scripts passent par l'URL de la base : pas besoin de `supabase login` ni de `prod:link`, même si le CLI est connecté à un autre compte. Sans lui : `npm run prod:link` d'abord.
-   Les projets récents n'ouvrent plus d'office les tables aux rôles de l'API : la migration `20261129000000_api_grants.sql` accorde ces droits explicitement (la RLS reste la barrière).
-3. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Authentication > Hooks).
+   Avec `SUPABASE_DB_POOLER_HOST` rempli (bouton « Connect » du Dashboard > Session pooler), ces scripts passent par l'URL de la base : pas besoin de `supabase login` ni de `prod:link`. Sans lui : `npm run prod:link` d'abord.
+   La migration `20261129000000_api_grants.sql` accorde explicitement les droits aux rôles de l'API (la RLS reste la barrière).
+3. Auth : activer le hook *Before User Created* → `public.hook_before_user_created` (Authentication > Hooks).
 4. Mails : SMTP Resend, modèles « Confirm signup » et « Magic Link » avec le code `{{ .Token }}` (fichier `supabase/templates/code.html`), limite d'envoi. Pas à pas : [docs/mails.md](docs/mails.md).
 5. `npm run prod:scrape` pour une première récupération des emplois du temps, puis `npm run prod:health`.
 6. Héberger `web/dist` (build statique, ex. Vercel ou Netlify) avec `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, et ajouter son URL dans Authentication > URL Configuration.
 7. GitHub : secrets et variables ci-dessus pour activer le scraping et le health check planifiés.
 8. Vérifier le domaine exact des adresses étudiantes et ajuster `allowed_email_domains`.
+
+---
+
+## Structure du dépôt
+
+```
+supabase/
+├── migrations/        schéma, règles d'accès (RLS), fonctions métier
+├── seed.sql           bâtiments et 52 salles du site de Vitry
+├── tests/database/    tests pgTAP des règles (supabase test db)
+├── templates/         modèle du mail à code
+└── config.toml        config locale (hook d'inscription, ports 553xx)
+
+scraper/               Formadep → Supabase (Node/TS), tests sur des pages Formadep réelles
+checks/                tests E2E de l'API et health check
+web/                   appli React (PWA installable) : mobile + vue PC
+├── src/screens/       un fichier par écran (Home, Room, Presence, Teachers…)
+├── src/components/    feuilles, cartes de présence, logo
+├── src/lib/           client Supabase, heures de Paris, salles, profs
+└── src/state/         auth, filtres, réglages
+
+docker/                images de l'appli (Caddy) et du scraper, lancées par compose.yaml
+tools/                 scripts Docker et de prod, prototype Python d'origine
+docs/                  analyse de Formadep, mails, maquettes, plans, captures
+.github/workflows/     ci.yml (tests), scrape.yml (planifié), health.yml (chaque matin)
+```
+
+---
+
+## Dépannage
+
+**L'appli ne charge aucune salle ou refuse la connexion**
+`web/.env.local` est absent ou incomplet : copier `web/.env.example` et y mettre
+la clé *Publishable* de `supabase status`.
+
+**Aucune salle n'a de cours**
+Les emplois du temps n'ont pas encore été récupérés : lancer le scraper
+(voir [Lancer le projet](#lancer-le-projet)). `SCRAPE_FROM` permet de rejouer une
+semaine passée.
+
+**Le code de connexion n'arrive pas**
+En local, il n'est pas envoyé : il est dans Mailpit, http://127.0.0.1:55324.
+En hébergé, vérifier le SMTP ([docs/mails.md](docs/mails.md)).
+
+**Une adresse e-mail est refusée à la connexion**
+Seuls les domaines de `allowed_email_domains` passent le hook d'inscription.
+
+**Le temps réel ne répond plus après un `db:reset`**
+Redémarrer la pile : `supabase stop` puis `supabase start`.
+
+**Les changements n'apparaissent pas sur http://localhost:8080**
+La version Docker est un build figé : relancer `npm run docker:up`, puis
+recharger sans cache (Ctrl+Maj+R) pour remplacer le service worker.
