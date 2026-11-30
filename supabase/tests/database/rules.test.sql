@@ -43,15 +43,17 @@ select throws_ok(
 
 select throws_like(
   $$ select start_presence('INFO-016', 'open', now() + interval '1 hour') $$,
-  'Cours en cours%', 'impossible de s''installer pendant un cours');
+  'Cours dans cette salle%', 'impossible de s''installer pendant un cours');
 
 select throws_like(
   $$ select start_presence('INFO-002', 'open', now() + interval '3 hours') $$,
   'Durée maximale%', 'durée maximale 2h');
 
 select throws_like(
-  $$ select start_presence('INFO-002', 'open', now() + interval '3 hours', now() + interval '2 hours') $$,
-  '%au plus tôt%', 'pas d''annonce plus d''1h à l''avance');
+  $$ select start_presence('INFO-002', 'open',
+       ((date_trunc('week', now() at time zone 'Europe/Paris') + interval '7 days 11 hours') at time zone 'Europe/Paris'),
+       ((date_trunc('week', now() at time zone 'Europe/Paris') + interval '7 days 10 hours') at time zone 'Europe/Paris')) $$,
+  'On ne peut réserver que jusqu''à dimanche%', 'pas de réservation pour la semaine prochaine');
 
 select throws_like(
   $$ select start_presence('CH-025', 'open', now() + interval '1 hour') $$,
@@ -66,7 +68,7 @@ select isnt((select checked_in_at from presences where user_id = auth.uid()), nu
 
 select throws_like(
   $$ select start_presence('INFO-002', 'open', now() + interval '1 hour') $$,
-  'Tu as déjà une présence%', 'une seule présence active par personne');
+  'Tu as déjà une présence sur ce créneau%', 'pas deux présences en même temps');
 
 select is((select status from room_status() where room_id = 'INFO-017'), 'shared', 'room_status : salle partagée');
 select is((select people from room_status() where room_id = 'INFO-017'), 3, 'room_status : 3 personnes');
