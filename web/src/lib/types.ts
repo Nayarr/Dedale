@@ -8,6 +8,8 @@ export interface Room {
   floor: number | null
   label: string | null
   bookable: boolean
+  /** Partie d'une salle à cloison mobile (006, 006 bis) : on réserve la salle indiquée ici. */
+  part_of: string | null
 }
 
 export interface RoomStatus {

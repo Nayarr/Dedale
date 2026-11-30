@@ -27,9 +27,14 @@ export function Room() {
   const [report, setReport] = useState<null | 'occupied' | 'empty'>(null)
 
   const here = useMemo(() => (data?.live ?? []).filter((p) => p.room_id === id), [data, id])
+  // salle à cloison mobile : un cours dans la salle entière ou dans une de ses parties compte aussi
+  const family = useMemo(() => {
+    const parent = room?.part_of ?? null
+    return new Set((data?.rooms ?? []).filter((r) => r.id === id || r.part_of === id || r.id === parent).map((r) => r.id))
+  }, [data, id, room])
   const plan = useMemo(
-    () => (data ? buildDayPlan(data.day, data.classes.filter((c) => c.room_id === id), here, now) : []),
-    [data, id, here, now],
+    () => (data ? buildDayPlan(data.day, data.classes.filter((c) => c.room_id !== null && family.has(c.room_id)), here, now) : []),
+    [data, family, here, now],
   )
 
   if (!data) return <main className="screen pad">Chargement…</main>
@@ -98,7 +103,13 @@ export function Room() {
             <Users size={18} aria-hidden /> Personne n'a annoncé de présence pour l'instant.
           </p>
         )}
-        {!room.bookable && <Banner kind="info">Salle spécialisée (labo, TP) : pas de présence possible dans l'appli.</Banner>}
+        {!room.bookable && room.part_of && (
+          <Banner kind="info">
+            Salle à cloison mobile : elle se réserve en entier avec sa voisine.{' '}
+            <Link to={`/salle/${room.part_of}`}>Réserver {roomsById.get(room.part_of)?.label ?? room.part_of}</Link>
+          </Banner>
+        )}
+        {!room.bookable && !room.part_of && <Banner kind="info">Salle spécialisée (labo, TP) : pas de présence possible dans l'appli.</Banner>}
         {state === 'class' && (
           <p className="t-muted" style={{ margin: 0 }}>
             Un cours a lieu dans cette salle. Elle sera libre à {fmtTime(status.class_ends_at!)}.
