@@ -26,8 +26,8 @@ services:
     image: dedale-scraper
     profiles: [outils]
     environment:
-      # Le conteneur joint le Supabase local par la machine hôte.
-      SUPABASE_URL: http://host.docker.internal:55321
+      # Supabase local par la machine hôte, ou l'URL hébergée avec --hosted (fourni par tools/docker.mjs).
+      SUPABASE_URL: ${SCRAPER_SUPABASE_URL:-http://host.docker.internal:55321}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
       # Transmises seulement si elles sont définies dans le terminal.
       SCRAPE_WEEKS_AHEAD:

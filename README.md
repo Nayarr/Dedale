@@ -64,6 +64,18 @@ npm run docker:down       # arrête les conteneurs
 Les scripts lisent les clés dans `supabase status` (pas de `.env` à remplir). `docker:scrape` reprend `SCRAPE_DEPS`, `SCRAPE_WEEKS_AHEAD` et `SCRAPE_FROM` s'ils sont définis dans le terminal.
 Après une modification du code, relancer `npm run docker:up` (le build est refait). Fichiers : `compose.yaml`, `docker/` (Dockerfiles et `Caddyfile`), `tools/docker.mjs`.
 
+### Sur le PC, branché sur le Supabase hébergé
+
+Mêmes conteneurs, mais l'appli parle au vrai projet (vrais comptes, vrais mails), avec les clés de `.env.prod` :
+
+```powershell
+npm run docker:up:hosted  # appli sur http://localhost:8080, Supabase hébergé (pas besoin de db:start)
+npm run dev:hosted        # ou en dev (Vite, http://localhost:5180), clés de web/.env.production.local
+npm run docker:down       # arrête
+```
+
+Le scraper vers l'hébergé se lance avec `npm run prod:scrape`. Les mails de connexion demandent un SMTP : voir [docs/mails.md](docs/mails.md).
+
 ## Règles métier
 
 | Règle | Valeur (table `app_config`) |
@@ -146,8 +158,8 @@ Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
 2. `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
    Avec `SUPABASE_DB_POOLER_HOST` rempli (bouton « Connect » du Dashboard > Session pooler), ces scripts passent par l'URL de la base : pas besoin de `supabase login` ni de `prod:link`, même si le CLI est connecté à un autre compte. Sans lui : `npm run prod:link` d'abord.
    Les projets récents n'ouvrent plus d'office les tables aux rôles de l'API : la migration `20261129000000_api_grants.sql` accorde ces droits explicitement (la RLS reste la barrière).
-3. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Authentication > Hooks), ou `supabase config push`.
-4. Auth : configurer un SMTP (ex. Resend), l'envoi intégré de Supabase est limité à quelques e-mails par heure. Dans le modèle d'e-mail « Magic Link », afficher le code `{{ .Token }}` (l'appli se connecte par code à 6 chiffres).
+3. Auth : activer le hook *Before User Created* -> `public.hook_before_user_created` (Authentication > Hooks).
+4. Mails : SMTP Resend, modèles « Confirm signup » et « Magic Link » avec le code `{{ .Token }}` (fichier `supabase/templates/code.html`), limite d'envoi. Pas à pas : [docs/mails.md](docs/mails.md).
 5. `npm run prod:scrape` pour une première récupération des emplois du temps, puis `npm run prod:health`.
 6. Héberger `web/dist` (build statique, ex. Vercel ou Netlify) avec `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, et ajouter son URL dans Authentication > URL Configuration.
 7. GitHub : secrets et variables ci-dessus pour activer le scraping et le health check planifiés.

@@ -56,10 +56,10 @@ export const api = {
     return rows.map(({ promos, ...c }) => ({ ...c, promo_name: promos?.name ?? null }))
   },
 
-  profile: (id: string) => run<Profile>(supabase.from('profiles').select('id,display_name,dnd_banned_until').eq('id', id).single()),
+  profile: (id: string) => run<Profile>(supabase.from('profiles').select('id,display_name,dnd_banned_until,onboarded_at').eq('id', id).single()),
 
   setDisplayName: (id: string, name: string) =>
-    run<Profile>(supabase.from('profiles').update({ display_name: name }).eq('id', id).select('id,display_name,dnd_banned_until').single()),
+    run<Profile>(supabase.from('profiles').update({ display_name: name }).eq('id', id).select('id,display_name,dnd_banned_until,onboarded_at').single()),
 
   /** Présence en cours ou à venir de l'utilisateur. */
   myLivePresence: async (uid: string) => {

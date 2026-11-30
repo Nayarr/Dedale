@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Mail sombre d'origine : les messageries en mode sombre (Outlook, Gmail) n'ont rien à inverser. -->
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>Ton code Dédale</title>
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    @media (max-width: 480px) { .code { font-size: 34px !important; letter-spacing: 8px !important; } }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#0C0C0C;font-family:'Segoe UI',Inter,Helvetica,Arial,sans-serif;color:#F4F1EA;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Ton code de connexion : {{ .Token }}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0C0C0C" style="background:#0C0C0C;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#141414" style="max-width:440px;background:#141414;border:1px solid #2A2A2A;border-radius:28px;">
+          <tr>
+            <td style="padding:32px 32px 8px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="padding-right:12px;line-height:0;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                      <td width="8" height="28" bgcolor="#2F6BFF" style="background:#2F6BFF;border-radius:4px;font-size:0;">&nbsp;</td>
+                      <td width="4" style="font-size:0;">&nbsp;</td>
+                      <td width="8" height="28" bgcolor="#7B5CFF" style="background:#7B5CFF;border-radius:4px;font-size:0;">&nbsp;</td>
+                      <td width="4" style="font-size:0;">&nbsp;</td>
+                      <td width="8" height="28" bgcolor="#00A06A" style="background:#00A06A;border-radius:4px;font-size:0;">&nbsp;</td>
+                      <td width="4" style="font-size:0;">&nbsp;</td>
+                      <td width="8" height="28" bgcolor="#FF7A1A" style="background:#FF7A1A;border-radius:4px;font-size:0;">&nbsp;</td>
+                    </tr></table>
+                  </td>
+                  <td>
+                    <div style="font-size:24px;line-height:28px;font-weight:800;color:#FFFFFF;letter-spacing:-0.3px;">Dédale</div>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:13px;line-height:18px;color:#8A867C;margin-top:10px;">IUT Créteil-Vitry · site de Vitry</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 32px 0;">
+              <div style="font-size:17px;line-height:24px;color:#F4F1EA;">Ton code de connexion</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 32px 0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#1F1F1F" style="background:#1F1F1F;border:1px solid #2F2F2F;border-radius:20px;">
+                <tr>
+                  <td align="center" class="code" style="padding:22px 8px;font-family:Consolas,'SF Mono',Menlo,monospace;font-size:40px;line-height:44px;font-weight:700;letter-spacing:12px;color:#D4F56A;">{{ .Token }}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px 0;font-size:14px;line-height:21px;color:#B5B1A7;">
+              Tape-le dans l'appli. Valable <strong style="color:#F4F1EA;">1 heure</strong>, une seule fois.
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 32px 32px;">
+              <div style="height:1px;background:#2A2A2A;line-height:1px;font-size:0;">&nbsp;</div>
+              <div style="font-size:12px;line-height:18px;color:#8A867C;margin-top:16px;">Tu n'as rien demandé ? Ignore ce mail : sans le code, personne ne peut se connecter avec ton adresse.</div>
+            </td>
+          </tr>
+        </table>
+        <div style="max-width:440px;margin:16px auto 0;font-size:11px;line-height:16px;color:#6B675E;">Envoyé automatiquement par Dédale · ne pas répondre</div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

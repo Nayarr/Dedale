@@ -236,6 +236,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Mails de connexion de Dédale : un code à 6 chiffres, pas de lien.
+# Sur le projet hébergé, coller ce même fichier dans Authentication > Emails (« Confirm signup » et « Magic Link »).
+[auth.email.template.confirmation]
+subject = "Ton code Dédale : {{ .Token }}"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.magic_link]
+subject = "Ton code Dédale : {{ .Token }}"
+content_path = "./supabase/templates/code.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

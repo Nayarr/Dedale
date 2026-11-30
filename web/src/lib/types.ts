@@ -81,6 +81,8 @@ export interface Profile {
   id: string
   display_name: string
   dnd_banned_until: string | null
+  /** pseudo validé une première fois (null : première connexion pas terminée) */
+  onboarded_at: string | null
 }
 
 export type TeacherState = 'class' | 'free' | 'off'

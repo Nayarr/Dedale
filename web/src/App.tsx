@@ -34,14 +34,26 @@ export function App() {
 }
 
 function Gate() {
-  const { ready, session } = useAuth()
+  const { ready, session, profile, profileLoaded } = useAuth()
   if (!ready) return <div className="screen" aria-busy="true" />
   if (!session) return <Login />
-  let onboarded = true
+  const key = onboardedKey(session.user.id)
+  let known = false
   try {
-    onboarded = localStorage.getItem(onboardedKey(session.user.id)) === '1'
+    known = localStorage.getItem(key) === '1'
   } catch {
-    /* stockage indisponible : on ne redemande pas le pseudo */
+    /* stockage indisponible */
+  }
+  // La base fait foi : pseudo déjà validé sur un autre appareil = pas d'écran pseudo.
+  if (!known && !profileLoaded) return <div className="screen" aria-busy="true" />
+  // Profil illisible (hors ligne) : on ne bloque pas sur l'écran pseudo.
+  const onboarded = known || !profile || !!profile.onboarded_at
+  if (onboarded && !known) {
+    try {
+      localStorage.setItem(key, '1')
+    } catch {
+      /* rien */
+    }
   }
   return (
     <SiteProvider>
@@ -197,7 +209,7 @@ function Sidebar() {
           <span className="t-caption">{myPresence ? `En ${myPresence.room_id} jusqu'à ${fmtTime(myPresence.effective_end)}` : 'Aucune présence en cours'}</span>
         </span>
       </NavLink>
-      <SlotSheet open={sheet} onClose={() => setSheet(false)} />
+      <SlotSheet open={sheet} onClose={() => setSheet(false)} laterOnly />
     </aside>
   )
 }
