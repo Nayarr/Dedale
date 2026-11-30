@@ -304,9 +304,27 @@ Le workflow `health.yml` le lance chaque matin de semaine et échoue (notificati
 | RLS visiteur | un visiteur non connecté lit des salles | |
 | salles | moins de 40 salles actives | |
 | scraping | aucun scraping réussi depuis 50 h | dernier scraping en erreur |
-| cours à venir | aucun cours cette semaine et la suivante (si `HEALTH_SCHOOL_PERIOD=true`) | idem hors période de cours, ou un département vide |
+| cours à venir | aucun cours cette semaine et la suivante, en période de cours | idem pendant les vacances, ou un département vide |
 | salles reconnues | | moins de 70 % des séances reliées à une salle connue |
 | salles inconnues | | nouvelle salle vue dans Formadep, absente du catalogue |
+
+### Vacances détectées automatiquement
+
+Pendant les vacances, Formadep ne publie aucune séance : ce n'est pas une panne.
+Le health check lit donc le [calendrier officiel des vacances scolaires](https://data.education.gouv.fr/explore/dataset/fr-en-calendrier-scolaire/)
+(zone C, Créteil) : s'il reste au moins un jour de semaine hors vacances sur les deux semaines
+regardées, il attend des cours, et zéro séance devient une **erreur**. Sinon, c'est un simple avertissement.
+
+| Situation | « Aucune séance » donne |
+|---|---|
+| Période de cours (calendrier) | erreur |
+| Vacances sur les deux semaines (calendrier) | avertissement |
+| Calendrier injoignable | avertissement (jamais de fausse alerte) |
+| `HEALTH_SCHOOL_PERIOD=true` / `false` | erreur / avertissement, quel que soit le calendrier |
+
+La variable `HEALTH_SCHOOL_PERIOD` est donc facultative : elle ne sert qu'à forcer le résultat
+quand le calendrier de l'IUT s'écarte de celui des écoles (fin des cours dès juin, semaine décalée).
+Le rapport indique la raison retenue, par exemple `0 séances … · Vacances de Noël (calendrier zone C)`.
 
 ---
 
@@ -318,7 +336,7 @@ Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
 |---|---|---|
 | `.env.prod` (copie de `.env.prod.example`, non versionné) | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | scripts `npm run prod:*` lancés depuis le PC |
 | `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement) | build de l'appli |
-| GitHub > Settings > Secrets and variables > Actions | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ; variables `SCHEDULED_JOBS=true`, `HEALTH_SCHOOL_PERIOD` | scraping et health check planifiés |
+| GitHub > Settings > Secrets and variables > Actions (**repository** secrets et variables, pas d'environnement) | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ; variable `SCHEDULED_JOBS=true` (et `HEALTH_SCHOOL_PERIOD` seulement pour forcer, voir [Health check](#health-check)) | scraping et health check planifiés |
 
 1. Créer le projet (région européenne : Paris eu-west-3 ou Irlande eu-west-1), remplir `.env.prod`.
 2. `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
@@ -344,7 +362,7 @@ supabase/
 └── config.toml        config locale (hook d'inscription, ports 553xx)
 
 scraper/               Formadep → Supabase (Node/TS), tests sur des pages Formadep réelles
-checks/                tests E2E de l'API et health check
+checks/                tests E2E de l'API et health check (avec le calendrier des vacances)
 web/                   appli React (PWA installable) : mobile + vue PC
 ├── src/screens/       un fichier par écran (Home, Room, Presence, Teachers…)
 ├── src/components/    feuilles, cartes de présence, logo
@@ -376,6 +394,16 @@ En hébergé, vérifier le SMTP ([docs/mails.md](docs/mails.md)).
 
 **Une adresse e-mail est refusée à la connexion**
 Seuls les domaines de `allowed_email_domains` passent le hook d'inscription.
+
+**Le health check échoue sur « cours à venir » alors qu'il n'y a pas cours**
+Le calendrier des écoles ne colle pas toujours à celui de l'IUT (fin des cours en juin, par exemple).
+Mettre la variable de dépôt `HEALTH_SCHOOL_PERIOD` à `false` le temps de l'écart, puis la supprimer.
+Si au contraire les cours ont lieu et qu'il n'y a aucune séance, le scraping est cassé : voir le dernier
+run du workflow *Scrape Formadep*.
+
+**Les données d'un prof ou d'une salle ne correspondent pas à Formadep**
+La base n'est à jour qu'au dernier scraping (3 fois par jour en semaine). Relancer le workflow *Scrape
+Formadep* depuis l'onglet Actions, ou `npm run prod:scrape`.
 
 **Le temps réel ne répond plus après un `db:reset`**
 Redémarrer la pile : `supabase stop` puis `supabase start`.

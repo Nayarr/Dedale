@@ -24,5 +24,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          # en période de cours, « aucune séance » devient une erreur (variable de dépôt, défaut : simple avertissement)
-          HEALTH_SCHOOL_PERIOD: ${{ vars.HEALTH_SCHOOL_PERIOD || 'false' }}
+          # période de cours lue dans le calendrier officiel des vacances (zone C) ;
+          # la variable de dépôt HEALTH_SCHOOL_PERIOD=true|false ne sert qu'à forcer le résultat
+          HEALTH_SCHOOL_PERIOD: ${{ vars.HEALTH_SCHOOL_PERIOD }}

@@ -4,8 +4,12 @@
  *
  *   npm run health                 (local : lit `supabase status`)
  *   SUPABASE_URL=… SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… npm run health   (production)
+ *
+ * Période de cours (« aucune séance » = erreur) : calendrier officiel des vacances de la zone C,
+ * sauf si HEALTH_SCHOOL_PERIOD=true|false force le résultat (voir calendar.ts).
  */
 import { anonClient, env, serviceClient } from "./env.js";
+import { resolveSchoolPeriod } from "./calendar.js";
 
 export type Level = "ok" | "warn" | "error";
 export interface Check {
@@ -34,7 +38,7 @@ export const THRESHOLDS = {
 };
 
 /** Analyse du rapport SQL (fonction pure, testée sans réseau) */
-export function evaluate(r: HealthReport, opts: { schoolPeriod?: boolean } = {}): Check[] {
+export function evaluate(r: HealthReport, opts: { schoolPeriod?: boolean; schoolPeriodReason?: string } = {}): Check[] {
   const checks: Check[] = [];
   const add = (name: string, level: Level, detail: string) => checks.push({ name, level, detail });
 
@@ -48,9 +52,10 @@ export function evaluate(r: HealthReport, opts: { schoolPeriod?: boolean } = {})
   if (r.last_scrape?.status === "error") add("dernier scraping", "warn", `en erreur : ${r.last_scrape.error ?? "?"}`);
 
   const total = r.classes_by_department.reduce((s, d) => s + d.this_week + d.next_week, 0);
-  // vacances ou semaines non publiées : 0 cours est possible, d'où un simple avertissement
+  // En période de cours, zéro séance veut dire que le scraping est cassé : erreur.
+  // En vacances (ou calendrier inconnu), zéro séance est possible : simple avertissement.
   add("cours à venir", total > 0 ? "ok" : opts.schoolPeriod ? "error" : "warn",
-    `${total} séances cette semaine et la suivante`);
+    `${total} séances cette semaine et la suivante${opts.schoolPeriodReason ? ` · ${opts.schoolPeriodReason}` : ""}`);
   for (const d of r.classes_by_department) {
     if (total > 0 && d.this_week + d.next_week === 0) add(`cours ${d.name}`, "warn", "aucune séance cette semaine ni la suivante");
   }
@@ -93,7 +98,10 @@ async function main() {
 
   const { data, error } = await serviceClient().rpc("health_report");
   if (error) checks.push({ name: "health_report", level: "error", detail: error.message });
-  else checks.push(...evaluate(data as HealthReport, { schoolPeriod: process.env.HEALTH_SCHOOL_PERIOD === "true" }));
+  else {
+    const period = await resolveSchoolPeriod(new Date(), process.env.HEALTH_SCHOOL_PERIOD);
+    checks.push(...evaluate(data as HealthReport, { schoolPeriod: period.value, schoolPeriodReason: period.reason }));
+  }
 
   const icon: Record<Level, string> = { ok: "OK  ", warn: "WARN", error: "ERR " };
   for (const c of checks) console.log(`${icon[c.level]} ${c.name.padEnd(18)} ${c.detail}`);

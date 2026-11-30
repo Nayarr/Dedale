@@ -42,6 +42,12 @@ describe("evaluate", () => {
     const empty = { ...healthy, classes_by_department: healthy.classes_by_department.map((d) => ({ ...d, this_week: 0, next_week: 0 })) };
     expect(levels(empty)["cours à venir"]).toBe("warn");
     expect(levels(empty, { schoolPeriod: true })["cours à venir"]).toBe("error");
+    expect(levels(empty, { schoolPeriod: false })["cours à venir"]).toBe("warn");
+  });
+
+  it("la raison (calendrier, variable) apparaît dans le détail", () => {
+    const c = evaluate(healthy, { schoolPeriod: true, schoolPeriodReason: "période de cours (calendrier zone C)" }).find((x) => x.name === "cours à venir")!;
+    expect(c.detail).toContain("calendrier zone C");
   });
 
   it("un département sans cours = avertissement", () => {
