@@ -18,12 +18,16 @@ language sql stable set search_path = public as $$
      or r.id = (select part_of from rooms where id = p_room)
 $$;
 
--- Données : la salle entière, ses deux parties, l'alias Formadep
+-- Données : la salle entière, ses deux parties, l'alias Formadep.
+-- Sur une base neuve, les salles n'existent pas encore (c'est seed.sql qui les crée, après les migrations).
 insert into public.rooms (id, building_id, floor, label, kind, bookable)
-values ('RT-006-006BIS', 'RT', 0, '006 / 006 bis', null, true)
+select 'RT-006-006BIS', 'RT', 0, '006 / 006 bis', null, true
+where exists (select 1 from public.buildings where id = 'RT')
 on conflict (id) do nothing;
 update public.rooms set part_of = 'RT-006-006BIS', bookable = false where id in ('RT-006', 'RT-006BIS');
-insert into public.room_aliases (alias, room_id) values ('RT-006_006BIS', 'RT-006-006BIS')
+insert into public.room_aliases (alias, room_id)
+select 'RT-006_006BIS', 'RT-006-006BIS'
+where exists (select 1 from public.rooms where id = 'RT-006-006BIS')
 on conflict (alias) do update set room_id = excluded.room_id;
 -- les cours « 006 + 006 bis » déjà importés étaient rattachés à la 006 seule
 update public.classes set room_id = 'RT-006-006BIS'
