@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { atParis, dayKey } from './time'
 import { DAY_END, DAY_START } from './rooms'
-import type { Announcement, ClassRow, FreeRoom, LivePresence, Presence, PresenceMode, Profile, Report, Room, RoomStatus, TeacherClass, TeacherStatus } from './types'
+import type { Announcement, ClassRow, FreeRoom, LivePresence, Presence, PresenceMode, Profile, Promo, PromoClass, Report, Room, RoomStatus, TeacherClass, TeacherStatus } from './types'
 
 /** Message lisible à partir d'une erreur Supabase (les fonctions SQL lèvent des messages en français). */
 export function errorMessage(e: unknown): string {
@@ -66,7 +66,27 @@ export const api = {
     return rows.map(({ promos, ...c }) => ({ ...c, promo_name: promos?.name ?? null }))
   },
 
-  profile: (id: string) => run<Profile>(supabase.from('profiles').select('id,display_name,dnd_banned_until,onboarded_at').eq('id', id).single()),
+  profile: (id: string) =>
+    run<Profile>(supabase.from('profiles').select('id,display_name,dnd_banned_until,onboarded_at,promo_id,group_td,group_tp').eq('id', id).single()),
+  /** Formation pour l'emploi du temps (seules ces colonnes du profil sont modifiables). */
+  setFormation: (id: string, f: { promo_id: number | null; group_td: string | null; group_tp: string | null }) =>
+    run<Profile>(
+      supabase.from('profiles').update(f).eq('id', id).select('id,display_name,dnd_banned_until,onboarded_at,promo_id,group_td,group_tp').single(),
+    ),
+  promos: () => run<Promo[]>(supabase.from('promos').select('id,department_id,name').order('name')),
+  /** Intitulés des séances d'une promo, pour en déduire ses groupes. */
+  promoModules: (promoId: number) => run<{ module: string; n: number }[]>(supabase.rpc('promo_modules', { p_promo_id: promoId })),
+  /** Séances d'une promo sur une période (annulées comprises, pour les signaler). */
+  promoClasses: (promoId: number, from: Date, to: Date) =>
+    run<PromoClass[]>(
+      supabase
+        .from('classes')
+        .select('id,room_id,room_raw,starts_at,ends_at,module,kind,teacher,cancelled')
+        .eq('promo_id', promoId)
+        .lt('starts_at', to.toISOString())
+        .gt('ends_at', from.toISOString())
+        .order('starts_at'),
+    ),
 
   /** Présence en cours ou à venir de l'utilisateur. */
   myLivePresence: async (uid: string) => {

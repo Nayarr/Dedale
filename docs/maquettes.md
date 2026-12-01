@@ -16,7 +16,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Écran – desktop | Vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
 | Plans – Bâtiment Info/RT | Plans du RDC, du 1er et du 2e étage (source de la carte) |
 | Carte – concepts v2 | Concepts C1 à C6 de la carte 2D / 3D isométrique, copiés dans les pages écrans |
-| Archives – carte v1 | Anciens écrans remplacés : carte v1 (19–22, 33–35), choix du pseudo (03, D03) |
+| Archives (écrans remplacés) | Anciens écrans : carte v1 (19–22, 33–35), choix du pseudo (03, D03) |
 
 ## Écrans mobile
 
@@ -53,12 +53,20 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 36 | Prof · emploi du temps d'aujourd'hui, flèches pour changer de jour | Profs |
 | 37 | Prof · emploi du temps du lendemain (bouton « Aujourd'hui » pour revenir) | Profs |
 | 38 | Prof · jour sans cours | Profs |
+| 39 | Ta formation · BUT (première connexion, étape 1/3) | Emploi du temps |
+| 40 | Ta formation · promo (étape 2/3) | Emploi du temps |
+| 41 | Ta formation · groupe de TD et demi-groupe de TP (étape 3/3) | Emploi du temps |
+| 42 | Onglet EDT : mon emploi du temps, semaine en pastilles, journée en liste | Emploi du temps |
+| 43 | Voir un autre groupe (BUT, promo, groupe, demi-groupe, récents) | Emploi du temps |
+| 44 | Emploi du temps d'un autre groupe (« Revenir au mien ») | Emploi du temps |
+| 45 | Moi · ma formation | Emploi du temps |
+| 46 | Onglet EDT sans formation choisie | Emploi du temps |
 
 Le nom affiché est **« Prénom N. »**, tiré de l'adresse UPEC et non modifiable : plus d'écran de choix du pseudo.
 
 ## Vues PC (≥ 1024 px)
 
-Même découpage partout : **barre latérale** (navigation Salles / Carte / Profs / Moi, filtres de créneau, bâtiment et étage), **contenu** au centre, **détail** à droite (400 px).
+Même découpage partout : **barre latérale** (navigation Salles / Carte / Emploi du temps / Profs / Moi, filtres de créneau, bâtiment et étage), **contenu** au centre, **détail** à droite (400 px).
 Les feuilles mobiles (créneau, J'y vais, prolonger, signaler) deviennent des **fenêtres centrées** sur un voile ; les rappels deviennent des **notifications du navigateur** en haut à droite.
 Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni écran de guidage, ni bouton « Itinéraire » sur les fiches.
 
@@ -78,6 +86,9 @@ Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni é
 | D33, D34, D35 | — | carte 3D isométrique : bâtiment fermé ; RDC ouvert avec une salle choisie ; 1er étage |
 | D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
 | D36, D37, D38 | 36–38 | fiche du prof : changer de jour dans l'emploi du temps |
+| D39, D41 | 39–41 | première connexion : formation, identité visuelle à gauche |
+| D42 | 42 | emploi du temps : semaine en grille, détail du cours à droite |
+| D43 | 43 | fenêtre « Voir un autre groupe » |
 
 ### Carte
 
@@ -89,13 +100,13 @@ toucher une salle ouvre une fiche (état, prochain cours, « Détails », « J'y
 
 Un bouton **2D | 3D** en haut à droite change de vue, sans quitter l'écran.
 
-| | 2D (écrans 19–22, D19–D22) | 3D (écrans 33–35, D33, D35) |
+| | 2D (écran 19, D19, D20) | 3D (D33, D34, D35) |
 |---|---|---|
 | Rôle | Trouver une salle et y aller (vue par défaut) | Comprendre le site : où est chaque bâtiment, à quel étage est une salle |
-| Affichage | Plan d'un étage vu de dessus | Bâtiments en volume (un niveau par étage), qu'on fait pivoter |
-| Étage | Sélecteur RDC / 1er | Tous les étages visibles ; toucher un bâtiment **écarte ses étages** |
-| Salle cherchée | Fiche en bas (mobile) ou à droite (PC) | Épinglée sur son étage, les étages du dessus deviennent transparents |
-| Itinéraire | Oui (mobile) | Non : « Itinéraire » repasse en 2D |
+| Affichage | Plan d'un étage vu de dessus | Vue isométrique : bâtiment en volume qu'on fait pivoter |
+| Étage | Sélecteur RDC / 1er / 2e | Bâtiment fermé ; le toucher l'**ouvre** au RDC, puis le sélecteur change d'étage |
+| Salle cherchée | Fiche en bas (mobile) ou à droite (PC) | En relief sur son étage, avec sa pastille et un repère |
+| Itinéraire | Prévu (écrans 25–28), pas encore codé | Non |
 
 Les deux vues lisent **les mêmes données** : le contour de chaque salle, des couloirs et des escaliers par étage, tirés une seule fois des plans.
 La 3D se construit en donnant de la hauteur à ces contours (pas de modélisation à la main).
@@ -107,13 +118,23 @@ Concepts v2 (C1 à C6) : plans réels du bâtiment Info / R&T, Chimie et GEA en 
 ### Profs
 
 Nouvel onglet « Profs » (barre d'onglets et menu de la vue PC). On cherche un prof par son nom tel qu'il apparaît dans Formadep (nom de famille en majuscules).
-La fiche dit, d'après l'emploi du temps : **où il a cours maintenant** (salle, bâtiment, jusqu'à quelle heure, itinéraire),
+La fiche dit, d'après l'emploi du temps : **où il a cours maintenant** (salle, bâtiment, jusqu'à quelle heure, « Voir la salle »),
 sinon **jusqu'à quand il est sans cours** avec son dernier et son prochain cours, ou son **prochain jour de cours**.
-On peut suivre un prof (étoile) et demander une notification à la fin de son cours.
+Des flèches parcourent son emploi du temps jour par jour (écrans 36 à 38). On peut suivre un prof (étoile) et demander une notification à la fin de son cours.
 Ce n'est pas une localisation en direct : un prof sans cours peut être au bureau, en réunion ou absent, et l'appli le dit.
 
 Données : colonne `classes.teacher` déjà remplie par le scraper. À traiter côté API : plusieurs profs dans une séance (« NOM1,NOM2 »),
 libellés qui ne sont pas des profs (« Autonomie FI2C », « ABSENCE »…), séances sans salle (GEA). Les maquettes utilisent des noms fictifs.
+
+### Emploi du temps
+
+Onglet **EDT** (icône calendrier) entre Carte et Profs. À la première connexion, on indique son BUT, sa promo et son groupe
+(« Plus tard » possible) ; la formation est enregistrée sur le compte (`profiles.promo_id`, `group_td`, `group_tp`) et se change dans Moi.
+
+Les groupes ne sont pas une donnée à part dans Formadep : ils sont au début de l'intitulé de chaque séance
+(`FI1A-FI1A2-R1.05-SQL` = groupe de TD FI1A, demi-groupe de TP FI1A2 ; FA3A = alternance, 3e année, groupe A).
+Une séance sans préfixe concerne toute la promo. Les groupes proposés sont donc ceux qui existent dans les séances récupérées.
+On peut regarder l'emploi du temps de n'importe quel groupe, sans changer le sien.
 
 ### Itinéraire
 
