@@ -161,7 +161,14 @@ describe("état des salles", () => {
     expect(byId.get("INFO-013")).toMatchObject({ status: "class", class_module: "E2E-cours-en-cours", building_id: "INFO" });
     expect(byId.get("INFO-002")).toMatchObject({ status: "free", people: 0 });
     expect(byId.get("INFO-017")).toMatchObject({ status: "free" });
-    expect(new Date((byId.get("INFO-017") as { free_until: string }).free_until).getTime()).toBeGreaterThan(Date.now());
+    // free_until = début du prochain cours du jour (heure de Paris), null s'il n'y en a plus aujourd'hui :
+    // entre 23:00 et minuit, le cours de test (dans 1 h) tombe le lendemain.
+    const parisDay = (d: Date | string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(d));
+    const freeUntil = (byId.get("INFO-017") as { free_until: string | null }).free_until;
+    if (parisDay(nextClassStart) === parisDay(new Date())) {
+      expect(new Date(freeUntil!).getTime()).toBeGreaterThan(Date.now());
+      expect(new Date(freeUntil!).getTime()).toBeLessThanOrEqual(new Date(nextClassStart).getTime());
+    } else expect(freeUntil).toBeNull();
     expect(Object.keys(data![0]).sort()).toEqual(
       ["building_id", "class_ends_at", "class_module", "dnd_until", "floor", "free_until", "people", "room_id", "status"]);
   });

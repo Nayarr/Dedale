@@ -15,7 +15,7 @@ import { Home, BuildingChips } from './screens/Home'
 import { Room } from './screens/Room'
 import { Presence } from './screens/Presence'
 import { Me } from './screens/Me'
-import { MapSoon } from './screens/MapSoon'
+import { MapView } from './screens/MapView'
 import { Teachers } from './screens/Teachers'
 import { Teacher } from './screens/Teacher'
 import { initials } from './lib/rooms'
@@ -81,7 +81,7 @@ function MobileLayout() {
         <Route path="/" element={<Home />} />
         <Route path="/salle/:id" element={<Room key={pathname} />} />
         <Route path="/presence" element={<Presence />} />
-        <Route path="/carte" element={<MapSoon />} />
+        <Route path="/carte/:id?" element={<MapView />} />
         <Route path="/profs" element={<Teachers />} />
         <Route path="/profs/:name" element={<Teacher key={pathname} />} />
         <Route path="/moi" element={<Me />} />
@@ -96,16 +96,19 @@ function MobileLayout() {
 function DesktopLayout() {
   const room = useMatch('/salle/:id')
   const prof = useMatch('/profs/:name')
+  const mapRoom = useMatch('/carte/:id')
   const { pathname } = useLocation()
+  const detail = room || prof || mapRoom
   return (
-    <div className={`desktop ${room || prof ? '' : 'no-detail'}`}>
+    <div className={`desktop ${detail ? '' : 'no-detail'}`}>
       <Sidebar />
-      <div className="desktop-main">
+      <div className={`desktop-main ${pathname.startsWith('/carte') ? 'is-map' : ''}`}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/salle/:id" element={<Home />} />
           <Route path="/presence" element={<Presence />} />
-          <Route path="/carte" element={<MapSoon />} />
+          {/* une seule route : la carte garde sa vue (2D/3D, zoom) quand on choisit une salle */}
+          <Route path="/carte/:id?" element={<MapView />} />
           <Route path="/profs" element={<Teachers />} />
           <Route path="/profs/:name" element={<Teachers />} />
           <Route path="/moi" element={<Me />} />
@@ -113,10 +116,11 @@ function DesktopLayout() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
-      {(room || prof) && (
-        <aside className="desktop-detail" aria-label={room ? 'Détail de la salle' : 'Fiche du prof'}>
+      {detail && (
+        <aside className="desktop-detail" aria-label={prof ? 'Fiche du prof' : 'Détail de la salle'}>
           <Routes>
             <Route path="/salle/:id" element={<Room key={pathname} />} />
+            <Route path="/carte/:id" element={<Room key={pathname} />} />
             <Route path="/profs/:name" element={<Teacher key={pathname} />} />
           </Routes>
         </aside>
