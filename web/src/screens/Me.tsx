@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, Building2, ChevronRight, Clock, Info, LogOut, Shield } from 'lucide-react'
+import { Bell, Building2, CalendarDays, ChevronRight, Clock, Info, LogOut, Shield } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, BUILDING_ORDER, initials } from '../lib/rooms'
 import { dayKey, fmtDay, fmtTime } from '../lib/time'
@@ -10,6 +10,8 @@ import { useAuth } from '../state/auth'
 import { useFilters } from '../state/filters'
 import { useSettings } from '../state/settings'
 import { useSite } from '../state/site'
+import { usePromos } from '../state/edt'
+import { DEPARTMENTS, groupCode, promoLabel } from '../lib/edt'
 import { Sheet, useToast } from '../components/ui'
 
 /** Écran 23 : profil et réglages. */
@@ -28,6 +30,11 @@ export function Me() {
   }, [session, myPresence])
 
   const name = profile?.display_name ?? '…'
+  const promos = usePromos()
+  const promo = promos?.find((p) => p.id === profile?.promo_id)
+  const formation = promo && profile?.group_td
+    ? [`BUT ${DEPARTMENTS[promo.department_id]?.short ?? ''}`.trim(), promoLabel(promo.name).label, groupCode(profile.group_td, profile.group_tp)].join(' · ')
+    : null
 
   async function toggleNotifications(on: boolean) {
     if (on && !(await askPermission())) {
@@ -54,6 +61,15 @@ export function Me() {
         </section>
 
         <div className="list-card">
+        <Link to="/edt/formation" className="list-item">
+          <CalendarDays size={20} aria-hidden />
+          <span className="grow">
+            <span className="t-strong">Ma formation</span>
+            <br />
+            <span className="t-caption">{formation ?? 'Pas encore choisie : choisis-la pour voir ton emploi du temps'}</span>
+          </span>
+          <ChevronRight size={18} aria-hidden />
+        </Link>
         <Link to="/presence" className="list-item">
           <Clock size={20} aria-hidden />
           <span className="grow">

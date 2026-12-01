@@ -53,6 +53,14 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 36 | Prof · emploi du temps d'aujourd'hui, flèches pour changer de jour | Profs |
 | 37 | Prof · emploi du temps du lendemain (bouton « Aujourd'hui » pour revenir) | Profs |
 | 38 | Prof · jour sans cours | Profs |
+| 39 | Ta formation · BUT (première connexion, étape 1/3) | Emploi du temps |
+| 40 | Ta formation · promo (étape 2/3) | Emploi du temps |
+| 41 | Ta formation · groupe de TD et demi-groupe de TP (étape 3/3) | Emploi du temps |
+| 42 | Onglet EDT : mon emploi du temps, semaine en pastilles, journée en liste | Emploi du temps |
+| 43 | Voir un autre groupe (BUT, promo, groupe, demi-groupe, récents) | Emploi du temps |
+| 44 | Emploi du temps d'un autre groupe (« Revenir au mien ») | Emploi du temps |
+| 45 | Moi · ma formation | Emploi du temps |
+| 46 | Onglet EDT sans formation choisie | Emploi du temps |
 
 Le nom affiché est **« Prénom N. »**, tiré de l'adresse UPEC et non modifiable : plus d'écran de choix du pseudo.
 
@@ -78,6 +86,9 @@ Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni é
 | D33, D34, D35 | — | carte 3D isométrique : bâtiment fermé ; RDC ouvert avec une salle choisie ; 1er étage |
 | D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
 | D36, D37, D38 | 36–38 | fiche du prof : changer de jour dans l'emploi du temps |
+| D39, D41 | 39–41 | première connexion : formation, identité visuelle à gauche |
+| D42 | 42 | emploi du temps : semaine en grille, détail du cours à droite |
+| D43 | 43 | fenêtre « Voir un autre groupe » |
 
 ### Carte
 
@@ -114,6 +125,16 @@ Ce n'est pas une localisation en direct : un prof sans cours peut être au burea
 
 Données : colonne `classes.teacher` déjà remplie par le scraper. À traiter côté API : plusieurs profs dans une séance (« NOM1,NOM2 »),
 libellés qui ne sont pas des profs (« Autonomie FI2C », « ABSENCE »…), séances sans salle (GEA). Les maquettes utilisent des noms fictifs.
+
+### Emploi du temps
+
+Onglet **EDT** (icône calendrier) entre Carte et Profs. À la première connexion, on indique son BUT, sa promo et son groupe
+(« Plus tard » possible) ; la formation est enregistrée sur le compte (`profiles.promo_id`, `group_td`, `group_tp`) et se change dans Moi.
+
+Les groupes ne sont pas une donnée à part dans Formadep : ils sont au début de l'intitulé de chaque séance
+(`FI1A-FI1A2-R1.05-SQL` = groupe de TD FI1A, demi-groupe de TP FI1A2 ; FA3A = alternance, 3e année, groupe A).
+Une séance sans préfixe concerne toute la promo. Les groupes proposés sont donc ceux qui existent dans les séances récupérées.
+On peut regarder l'emploi du temps de n'importe quel groupe, sans changer le sien.
 
 ### Itinéraire
 

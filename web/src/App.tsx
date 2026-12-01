@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom'
-import { GraduationCap, List, Map, User } from 'lucide-react'
+import { CalendarDays, GraduationCap, List, Map, User } from 'lucide-react'
 import { Logo } from './components/Logo'
 import { AuthProvider, useAuth } from './state/auth'
 import { SiteProvider, useSite } from './state/site'
@@ -17,6 +17,9 @@ import { Me } from './screens/Me'
 import { MapView } from './screens/MapView'
 import { Teachers } from './screens/Teachers'
 import { Teacher } from './screens/Teacher'
+import { Edt } from './screens/Edt'
+import { Formation } from './screens/Formation'
+import { formationLaterKey } from './state/edt'
 import { initials } from './lib/rooms'
 import { fmtTime } from './lib/time'
 
@@ -33,15 +36,30 @@ export function App() {
 }
 
 function Gate() {
-  const { ready, session } = useAuth()
+  const { ready, session, profile, profileLoaded } = useAuth()
+  const uid = session?.user.id
+  // « Plus tard » à la première connexion : on ne repropose pas le choix de formation au démarrage
+  const [later, setLater] = useState<string | null>(null)
+  useEffect(() => {
+    const read = () => {
+      try {
+        setLater(uid && localStorage.getItem(formationLaterKey(uid)) === '1' ? uid : null)
+      } catch {
+        setLater(uid ?? null)
+      }
+    }
+    read()
+    window.addEventListener('sr:formation-later', read)
+    return () => window.removeEventListener('sr:formation-later', read)
+  }, [uid])
   if (!ready) return <div className="screen" aria-busy="true" />
   if (!session) return <Login />
   // Plus d'écran pseudo : le nom affiché (« Prénom N. ») est calculé par la base à partir de l'e-mail.
+  // Première connexion : on demande la formation (BUT, promo, groupe) pour l'emploi du temps.
+  const askFormation = profileLoaded && !!profile && !profile.promo_id && later !== uid
   return (
     <SiteProvider>
-      <FiltersProvider>
-        <Shell />
-      </FiltersProvider>
+      <FiltersProvider>{askFormation ? <Formation first /> : <Shell />}</FiltersProvider>
     </SiteProvider>
   )
 }
@@ -58,7 +76,7 @@ function Shell() {
 
 function MobileLayout() {
   const { pathname } = useLocation()
-  const withTabs = !pathname.startsWith('/salle/')
+  const withTabs = !pathname.startsWith('/salle/') && pathname !== '/edt/formation'
   return (
     <>
       <Routes>
@@ -66,6 +84,8 @@ function MobileLayout() {
         <Route path="/salle/:id" element={<Room key={pathname} />} />
         <Route path="/presence" element={<Presence />} />
         <Route path="/carte/:id?" element={<MapView />} />
+        <Route path="/edt" element={<Edt />} />
+        <Route path="/edt/formation" element={<Formation />} />
         <Route path="/profs" element={<Teachers />} />
         <Route path="/profs/:name" element={<Teacher key={pathname} />} />
         <Route path="/moi" element={<Me />} />
@@ -92,6 +112,8 @@ function DesktopLayout() {
           <Route path="/presence" element={<Presence />} />
           {/* une seule route : la carte garde sa vue (2D/3D, zoom) quand on choisit une salle */}
           <Route path="/carte/:id?" element={<MapView />} />
+          <Route path="/edt" element={<Edt />} />
+          <Route path="/edt/formation" element={<Formation />} />
           <Route path="/profs" element={<Teachers />} />
           <Route path="/profs/:name" element={<Teachers />} />
           <Route path="/moi" element={<Me />} />
@@ -119,12 +141,13 @@ function Sidebar() {
   const nav = [
     { to: '/', label: 'Salles', Icon: List, end: true },
     { to: '/carte', label: 'Carte', Icon: Map, end: false },
+    { to: '/edt', label: 'Emploi du temps', Icon: CalendarDays, end: false },
     { to: '/profs', label: 'Profs', Icon: GraduationCap, end: false },
     { to: '/moi', label: 'Moi', Icon: User, end: false },
   ]
   const { pathname } = useLocation()
   // les filtres de salles n'ont pas de sens sur les écrans des profs
-  const roomFilters = !pathname.startsWith('/profs')
+  const roomFilters = !pathname.startsWith('/profs') && !pathname.startsWith('/edt')
   return (
     <aside className="sidebar">
       <div className="row gap-12">

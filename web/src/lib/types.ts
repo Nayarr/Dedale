@@ -85,6 +85,29 @@ export interface Profile {
   dnd_banned_until: string | null
   /** date de création du compte côté appli (toujours remplie depuis le nom bloqué) */
   onboarded_at: string | null
+  /** formation choisie pour l'emploi du temps (null : pas encore choisie) */
+  promo_id: number | null
+  group_td: string | null
+  group_tp: string | null
+}
+
+export interface Promo {
+  id: number
+  department_id: number
+  name: string
+}
+
+/** Séance d'une promo, pour l'emploi du temps. */
+export interface PromoClass {
+  id: number
+  room_id: string | null
+  room_raw: string
+  starts_at: string
+  ends_at: string
+  module: string
+  kind: string | null
+  teacher: string | null
+  cancelled: boolean
 }
 
 export type TeacherState = 'class' | 'free' | 'off'

@@ -296,6 +296,8 @@ Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 | Fiche salle, J'y vais, signaler | `/salle/:id` |
 | Ma présence, prolonger, on part | `/presence` |
 | Profs : recherche, suivis, fiche | `/profs`, `/profs/:nom` |
+| Emploi du temps : le sien, ou celui d'un autre groupe | `/edt`, `/edt?promo=…&td=…&tp=…` |
+| Formation (BUT, promo, groupe), à la première connexion et depuis Moi | `/edt/formation` |
 | Moi, réglages | `/moi` |
 | Carte | `/carte` |
 
