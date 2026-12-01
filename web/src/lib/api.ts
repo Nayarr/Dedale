@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { atParis } from './time'
+import { atParis, dayKey } from './time'
 import { DAY_END, DAY_START } from './rooms'
 import type { Announcement, ClassRow, FreeRoom, LivePresence, Presence, PresenceMode, Profile, Report, Room, RoomStatus, TeacherClass, TeacherStatus } from './types'
 
@@ -39,6 +39,14 @@ export const api = {
       supabase.from('announcements').select('*').lte('starts_at', now).or(`ends_at.is.null,ends_at.gt.${now}`).order('starts_at', { ascending: false }),
     )
     return rows
+  },
+
+  /** Premier et dernier jour couverts par les emplois du temps récupérés (null si aucun cours). */
+  classesSpan: async (): Promise<{ first: string; last: string } | null> => {
+    const one = (asc: boolean) =>
+      run<{ starts_at: string }[]>(supabase.from('classes').select('starts_at').order('starts_at', { ascending: asc }).limit(1))
+    const [a, b] = await Promise.all([one(true), one(false)])
+    return a[0] && b[0] ? { first: dayKey(a[0].starts_at), last: dayKey(b[0].starts_at) } : null
   },
 
   /** Séances d'une journée (toutes salles, ou une seule). */

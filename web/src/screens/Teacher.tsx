@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowRight, BellRing, ChevronLeft, Star } from 'lucide-react'
+import { ArrowRight, BellRing, ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, floorShort } from '../lib/rooms'
-import { addMin, atParis, dayKey, fmtDuration, fmtTime } from '../lib/time'
-import { TEACHER_PILL, deptLabel, displayWeek, mondayOf, relDay, shortModule, teacherDayPlan, weekSummary } from '../lib/teachers'
+import { addMin, atParis, dayKey, fmtDuration, fmtLongDay, fmtTime } from '../lib/time'
+import { TEACHER_PILL, dayNavBounds, dayTitle, deptLabel, displayWeek, mondayOf, relDay, shortModule, stepSchoolDay, teacherDayPlan, weekSummary } from '../lib/teachers'
 import type { TeacherClass, TeacherStatus } from '../lib/types'
 import { askPermission, schedule } from '../lib/notify'
 import { useDesktop, useNow } from '../state/hooks'
@@ -22,19 +22,37 @@ export function Teacher() {
   const [params] = useSearchParams()
   const [settings, setSettings] = useSettings()
   const [t, setT] = useState<TeacherStatus | null | undefined>(undefined)
-  const [today, setToday] = useState<TeacherClass[]>([])
+  /** jour affiché dans l'emploi du temps (null = aujourd'hui) et ses cours */
+  const [day, setDay] = useState<string | null>(null)
+  const [dayClasses, setDayClasses] = useState<{ day: string; classes: TeacherClass[] } | null>(null)
   const [week, setWeek] = useState<TeacherClass[]>([])
   const [error, setError] = useState<string | null>(null)
   const minute = Math.floor(now.getTime() / 60_000)
+  const todayKey = dayKey(new Date(minute * 60_000))
+  const shown = day ?? todayKey
+  // on ne va pas au-delà des jours dont on a l'emploi du temps : un jour non récupéré n'est pas un jour sans cours
+  const [span, setSpan] = useState<{ first: string; last: string } | null>(null)
+  useEffect(() => {
+    api.classesSpan().then(setSpan).catch(() => {})
+  }, [])
+  const nav = dayNavBounds(todayKey)
+  const bounds = {
+    min: span && span.first > nav.min ? span.first : nav.min,
+    max: span && span.last < nav.max ? span.last : nav.max,
+  }
+  const prevDay = stepSchoolDay(shown, -1)
+  const nextDay = stepSchoolDay(shown, 1)
+
+  // autre prof : on revient à aujourd'hui
+  useEffect(() => setDay(null), [name])
 
   useEffect(() => {
     let cancelled = false
-    const day = dayKey(new Date(minute * 60_000))
-    Promise.all([api.teacherStatus({ names: [name] }), api.teacherClasses(name, atParis(day, '00:00'), atParis(day, '23:59'))])
-      .then(([st, cl]) => {
+    api
+      .teacherStatus({ names: [name] })
+      .then((st) => {
         if (cancelled) return
         setT(st[0] ?? null)
-        setToday(cl)
         setError(null)
       })
       .catch((e) => !cancelled && setError((e as Error).message))
@@ -43,13 +61,25 @@ export function Teacher() {
     }
   }, [name, minute])
 
+  useEffect(() => {
+    let cancelled = false
+    api
+      .teacherClasses(name, atParis(shown, '00:00'), atParis(shown, '23:59'))
+      .then((cl) => !cancelled && setDayClasses({ day: shown, classes: cl }))
+      .catch((e) => !cancelled && setError((e as Error).message))
+    return () => {
+      cancelled = true
+    }
+  }, [name, shown, minute])
+
   const monday = t ? displayWeek(t, now) : null
   useEffect(() => {
     if (!t || t.status !== 'off' || !monday) return
     api.teacherClasses(name, atParis(monday, '00:00'), addMin(atParis(monday, '00:00'), 7 * 24 * 60)).then(setWeek).catch(() => {})
   }, [t, monday, name])
 
-  const plan = useMemo(() => teacherDayPlan(today, now), [today, now])
+  const loaded = dayClasses?.day === shown
+  const plan = useMemo(() => (loaded && dayClasses ? teacherDayPlan(dayClasses.classes, now) : []), [loaded, dayClasses, now])
   const followed = settings.followedTeachers.includes(name)
   const toggleFollow = () => {
     setSettings({ followedTeachers: followed ? settings.followedTeachers.filter((x) => x !== name) : [...settings.followedTeachers, name].sort() })
@@ -197,11 +227,43 @@ export function Teacher() {
         )}
 
         {t.status !== 'off' && (
-          <section className="mt-8">
-            <h2 className="t-h2" style={{ marginBottom: 12 }}>
-              Aujourd'hui
-            </h2>
-            <DayPlan segments={plan} />
+          <section className="mt-8" aria-live="polite">
+            <div className="day-nav">
+              <div className="day-nav-title">
+                <h2 className="t-h2">{dayTitle(shown, todayKey)}</h2>
+                <span className="t-caption">{fmtLongDay(atParis(shown, '12:00'))}</span>
+              </div>
+              <div className="day-nav-actions">
+                {shown !== todayKey && (
+                  <button className="day-nav-today" onClick={() => setDay(null)}>
+                    Aujourd'hui
+                  </button>
+                )}
+                <button
+                  className="icon-btn day-nav-arrow"
+                  aria-label={`Jour précédent : ${fmtLongDay(atParis(prevDay, '12:00'))}`}
+                  disabled={prevDay < bounds.min}
+                  onClick={() => setDay(prevDay === todayKey ? null : prevDay)}
+                >
+                  <ChevronLeft size={20} aria-hidden />
+                </button>
+                <button
+                  className="icon-btn day-nav-arrow"
+                  aria-label={`Jour suivant : ${fmtLongDay(atParis(nextDay, '12:00'))}`}
+                  disabled={nextDay > bounds.max}
+                  onClick={() => setDay(nextDay === todayKey ? null : nextDay)}
+                >
+                  <ChevronRight size={20} aria-hidden />
+                </button>
+              </div>
+            </div>
+            {!loaded ? (
+              <div className="skeleton" style={{ height: 96, borderRadius: 12 }} />
+            ) : plan.length ? (
+              <DayPlan segments={plan} />
+            ) : (
+              <p className="day-empty s-free">{shown === todayKey ? "Pas de cours aujourd'hui" : 'Pas de cours ce jour-là'}</p>
+            )}
           </section>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { atParis, fmtTime } from '../src/lib/time'
-import { deptLabel, mondayOf, shortModule, teacherDayPlan, teacherRow, weekSummary } from '../src/lib/teachers'
+import { dayNavBounds, dayTitle, deptLabel, mondayOf, shortModule, stepSchoolDay, teacherDayPlan, teacherRow, weekSummary } from '../src/lib/teachers'
 import type { TeacherClass, TeacherStatus } from '../src/lib/types'
 
 const at = (d: string, h: string) => atParis(d, h)
@@ -67,5 +67,24 @@ describe('profs', () => {
       'Jeu. 3: —',
       'Ven. 4: —',
     ])
+  })
+})
+
+describe('navigation par jour (fiche prof)', () => {
+  it('saute le week-end dans les deux sens', () => {
+    expect(stepSchoolDay('2026-12-04', 1)).toBe('2026-12-07') // ven. → lun.
+    expect(stepSchoolDay('2026-12-07', -1)).toBe('2026-12-04')
+    expect(stepSchoolDay('2026-12-01', 1)).toBe('2026-12-02')
+  })
+
+  it('titre : aujourd’hui, demain, hier, sinon le jour de la semaine', () => {
+    expect(dayTitle('2026-12-01', '2026-12-01')).toBe("Aujourd'hui")
+    expect(dayTitle('2026-12-02', '2026-12-01')).toBe('Demain')
+    expect(dayTitle('2026-11-30', '2026-12-01')).toBe('Hier')
+    expect(dayTitle('2026-12-03', '2026-12-01')).toBe('Jeudi')
+  })
+
+  it('borne la navigation de 2 semaines avant à 3 semaines après', () => {
+    expect(dayNavBounds('2026-12-01')).toEqual({ min: '2026-11-17', max: '2026-12-22' })
   })
 })

@@ -51,6 +51,9 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 30 | Prof en cours : salle actuelle (« Voir la salle »), prochain moment sans cours | Profs |
 | 31 | Prof entre deux cours : sans cours jusqu'à, dernier cours, prochain cours (carte noire cliquable) | Profs |
 | 32 | Prof sans cours aujourd'hui : prochain cours et semaine | Profs |
+| 36 | Prof · emploi du temps d'aujourd'hui, flèches pour changer de jour | Profs |
+| 37 | Prof · emploi du temps du lendemain (bouton « Aujourd'hui » pour revenir) | Profs |
+| 38 | Prof · jour sans cours | Profs |
 
 ## Vues PC (≥ 1024 px)
 
@@ -73,6 +76,7 @@ Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni é
 | D19, D20 | 19 | carte 2D plein écran ; salle choisie, fiche à droite |
 | D33, D34, D35 | — | carte 3D isométrique : bâtiment fermé ; RDC ouvert avec une salle choisie ; 1er étage |
 | D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
+| D36, D37, D38 | 36–38 | fiche du prof : changer de jour dans l'emploi du temps |
 
 ### Carte
 
