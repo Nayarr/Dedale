@@ -12,8 +12,11 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Logo – pistes | Pistes de logo (A à G) puis déclinaisons de B et G ; retenue : BG « labyrinthe des bâtiments » |
 | Pistes v2 | Les 3 variantes de Campus clair (A Campus vivant · retenue, B Focus, C Verre) |
 | Composants | Icônes, Pastille, Bouton, Puce, Avatar, Barre d'état, Ligne salle, Barre d'onglets, Champ, Mode de présence, Bannière, Créneau |
-| Écrans – mobile | 35 écrans (390 × 844) répartis en 8 parcours |
-| Écran – desktop | 25 vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
+| Écrans – mobile | Écrans 390 × 844 répartis en 8 parcours |
+| Écran – desktop | Vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
+| Plans – Bâtiment Info/RT | Plans du RDC, du 1er et du 2e étage (source de la carte) |
+| Carte – concepts v2 | Concepts C1 à C6 de la carte 2D / 3D isométrique, copiés dans les pages écrans |
+| Archives – carte v1 | Anciens écrans de la carte v1 (19–22, 33–35) |
 
 ## Écrans mobile
 
@@ -37,10 +40,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 16 | Prolonger | Ma présence |
 | 17 | Signaler une salle | Ma présence |
 | 18 | Notifications | Ma présence |
-| 19 | Carte · vue d'ensemble du site | Carte |
-| 20 | Carte · zoom RDC | Carte |
-| 21 | Carte · zoom 1er étage | Carte |
-| 22 | Carte · salle touchée (fiche en bas) | Carte |
+| 19 | Carte 2D · RDC (concepts v2) | Carte |
 | 23 | Moi (profil, réglages) | Profil et erreurs |
 | 24 | Hors ligne | Profil et erreurs |
 | 25 | Itinéraire · aperçu (durée, distance, étapes) | Itinéraire |
@@ -51,9 +51,6 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 30 | Prof en cours : salle actuelle, itinéraire, prochain moment sans cours | Profs |
 | 31 | Prof entre deux cours : sans cours jusqu'à, dernier et prochain cours | Profs |
 | 32 | Prof sans cours aujourd'hui : prochain cours et semaine | Profs |
-| 33 | Carte 3D · vue d'ensemble (bâtiments en volume, salles libres par bâtiment) | Carte |
-| 34 | Carte 3D · bâtiment ouvert (étages écartés, fiche du bâtiment) | Carte |
-| 35 | Carte 3D · salle repérée (épinglée sur son étage, fiche de la salle) | Carte |
 
 ## Vues PC (≥ 1024 px)
 
@@ -73,8 +70,8 @@ Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni é
 | D14 | 14 | présence à valider en tête de liste |
 | D15, D16, D18 | 15, 16, 18 | ma présence au centre, fenêtre « Prolonger », notifications |
 | D23 | 23 | réglages au centre |
-| D19, D20, D22 | 19, 20, 22 | carte plein écran, fiche de la salle touchée à droite |
-| D33, D35 | 33, 35 | carte 3D : vue d'ensemble ; salle repérée sur ses étages écartés, fiche à droite |
+| D19, D20 | 19 | carte 2D plein écran ; salle choisie, fiche à droite |
+| D33, D34, D35 | — | carte 3D isométrique : bâtiment fermé ; RDC ouvert avec une salle choisie ; 1er étage |
 | D29, D31, D32 | 29–32 | recherche de profs au centre, fiche du prof à droite |
 
 ### Carte
@@ -97,10 +94,10 @@ Un bouton **2D | 3D** en haut à droite change de vue, sans quitter l'écran.
 
 Les deux vues lisent **les mêmes données** : le contour de chaque salle, des couloirs et des escaliers par étage, tirés une seule fois des plans.
 La 3D se construit en donnant de la hauteur à ces contours (pas de modélisation à la main).
-Côté code : 2D en SVG ; 3D avec Three.js (react-three-fiber), chargé seulement à l'ouverture de la vue 3D pour ne pas alourdir le démarrage.
-Gestes : deux doigts pour pivoter sur mobile ; glisser, molette et clic sur PC.
+Côté code : 2D et 3D en SVG. La 3D est une vue isométrique « à plat » (rotation puis écrasement vertical) ; les volumes sont des empilements de la même forme. On ouvre le bâtiment étage par étage.
+Gestes : glisser pour tourner, clic droit / Maj ou deux doigts pour déplacer, molette ou pincer pour zoomer (dézoom limité pour ne pas déformer les volumes).
 
-Ébauche : formes des bâtiments d'après la vue satellite, disposition des salles inventée, deux étages partout. À refaire avec les vrais plans d'étage.
+Concepts v2 (C1 à C6) : plans réels du bâtiment Info / R&T, Chimie et GEA en « plan à venir », cour avec fontaine et abri à vélos.
 
 ### Profs
 
