@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { BIKE_SHELTER, ENTRANCES, FLOOR_PLANS, INFO_RT_CENTER, PLACEHOLDERS, envelopePath, shortCode, type PlanFloorId, type PlanRoom } from '../lib/plan'
 import type { Room } from '../lib/types'
 import { AccessIcon, BikeIcon, EntranceGaps, FloorTiles, Pill, RoomPin, SiteArt, Slab, tileShape } from '../components/PlanArt'
 import type { RoomInfo } from './MapView'
+import { useMapGestures } from '../state/mapGestures'
+import { angleDiff, panBy } from '../lib/mapCamera'
+import { MapCompass } from '../components/MapCompass'
 
 /*
- * Carte 3D « isométrique à plat » (concepts C4 à C6) : une rotation (25° au départ, réglable en glissant)
+ * Carte 3D « isométrique à plat » (concepts C4 à C6) : une rotation (25° au départ, réglable à deux doigts ou au clic droit)
  * puis un écrasement vertical de 0,55, les volumes étant obtenus en empilant la même forme décalée de 2 px.
  * Fermé : le bâtiment en volume ; on le touche pour entrer au RDC, puis le sélecteur change d'étage.
  * Seules les salles suivies (libres, partagées, occupées, en cours) sont en relief.
@@ -48,10 +51,8 @@ interface Cam {
 
 export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onSoon, freeOn, recenter }: Props) {
   const ref = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 1000, h: 800 })
+  const [size, setSize] = useState({ w: 0, h: 0 }) // mesurée par le ResizeObserver
   const [cam, setCam] = useState<Cam>({ s: 0.25, tx: 0, ty: 0, a: ANGLE0 })
-  const moved = useRef(0)
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
   const { A, B, C, D } = mat(cam.a)
 
   const iso = (x: number, y: number, c: Cam = cam): [number, number] => {
@@ -94,88 +95,27 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
   }, [selected])
   // recadrage à l'ouverture / fermeture du bâtiment, sur une salle choisie ou sur « recentrer » —
   // pas quand on change d'étage : la caméra reste où elle est
+  // (changer de taille d'écran, par exemple la barre d'adresse du téléphone, garde le centre de l'écran)
+  const shown = useRef<{ w: number; h: number } | null>(null)
   useEffect(() => {
+    if (!shown.current) return
     setCam(frame(size.w, size.h))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, selected, recenter, size.w, size.h])
-
-  // dézoom limité à 80 % du cadrage de départ : les hauteurs sont en pixels d'écran, un plan trop petit
-  // sous des volumes de hauteur fixe déformerait les bâtiments (trop hauts pour leur emprise).
-  // Gardé dans une ref : la molette est branchée une seule fois et doit lire la valeur à jour.
-  const minScale = useRef(0)
-  minScale.current = frame(size.w, size.h).s * 0.8
-  const zoomAt = (f: number, px: number, py: number) =>
-    setCam((c) => {
-      const s = Math.min(Math.max(c.s * f, Math.min(minScale.current, c.s)), 1.6)
-      const k = s / c.s
-      return { ...c, s, tx: px - (px - c.tx) * k, ty: py - (py - c.ty) * k }
-    })
-  /** tourne la vue autour du point de l'écran (px, py) : ce point du plan reste sous le doigt */
-  const rotateBy = (da: number, px: number, py: number) =>
-    setCam((c) => {
-      const m = mat(c.a)
-      const X = (px - c.tx) / c.s
-      const Y = (py - c.ty) / c.s
-      const det = m.A * m.D - m.B * m.C
-      const x = (m.D * X - m.C * Y) / det
-      const y = (-m.B * X + m.A * Y) / det
-      const a = c.a + da
-      const n = mat(a)
-      return { ...c, a, tx: px - (n.A * x + n.C * y) * c.s, ty: py - (n.B * x + n.D * y) * c.s }
-    })
+  }, [open, selected, recenter])
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault()
-      const r = el.getBoundingClientRect()
-      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top)
-    }
-    el.addEventListener('wheel', wheel, { passive: false })
-    return () => el.removeEventListener('wheel', wheel)
-  }, [])
+    if (!size.w || !size.h) return // pas encore mesurée
+    const prev = shown.current
+    shown.current = { w: size.w, h: size.h }
+    if (!prev) setCam(frame(size.w, size.h))
+    else setCam((c) => panBy(c, (size.w - prev.w) / 2, (size.h - prev.h) / 2))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h])
 
-  function down(e: RPointerEvent<HTMLDivElement>) {
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (pointers.current.size === 1) moved.current = 0
-    const pan = e.button === 2 || e.button === 1 || e.shiftKey
-    const move = (ev: PointerEvent) => {
-      const prev = pointers.current.get(ev.pointerId)
-      if (!prev || !ref.current) return
-      const pts = [...pointers.current.entries()]
-      const r = ref.current.getBoundingClientRect()
-      const dx = ev.clientX - prev.x
-      const dy = ev.clientY - prev.y
-      if (pts.length >= 2) {
-        // deux doigts : pincer pour zoomer, glisser pour déplacer
-        const o = pts.find(([id]) => id !== ev.pointerId)![1]
-        const d0 = Math.hypot(prev.x - o.x, prev.y - o.y)
-        const d1 = Math.hypot(ev.clientX - o.x, ev.clientY - o.y)
-        if (d0 > 0) zoomAt(d1 / d0, (ev.clientX + o.x) / 2 - r.left, (ev.clientY + o.y) / 2 - r.top)
-        setCam((c) => ({ ...c, tx: c.tx + dx / 2, ty: c.ty + dy / 2 }))
-      } else if (pan) {
-        setCam((c) => ({ ...c, tx: c.tx + dx, ty: c.ty + dy }))
-      } else {
-        // glisser de gauche à droite : le côté gauche du bâtiment vient vers la droite
-        rotateBy(-dx * 0.004, r.width / 2, r.height * 0.45)
-        setCam((c) => ({ ...c, ty: c.ty + dy }))
-      }
-      moved.current += Math.abs(ev.clientX - prev.x) + Math.abs(ev.clientY - prev.y)
-      pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
-    }
-    const up = (ev: PointerEvent) => {
-      pointers.current.delete(ev.pointerId)
-      if (pointers.current.size === 0) {
-        window.removeEventListener('pointermove', move)
-        window.removeEventListener('pointerup', up)
-        window.removeEventListener('pointercancel', up)
-      }
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
-  }
-  const dragged = () => moved.current > 6
+  // Gestes comme Google Maps (un doigt déplace, deux doigts zooment et tournent, molette, double clic…).
+  // Dézoom limité à 80 % du cadrage de départ : les hauteurs sont en pixels d'écran, un plan trop petit
+  // sous des volumes de hauteur fixe déformerait les bâtiments (trop hauts pour leur emprise).
+  const gestures = useMapGestures({ ref, sq: SQ, setCam, limits: () => ({ min: frame(size.w, size.h).s * 0.8, max: 1.6 }) })
+  const dragged = gestures.dragged
 
   const M = `matrix(${A * cam.s} ${B * cam.s} ${C * cam.s} ${D * cam.s} ${cam.tx} ${cam.ty})`
   const chimie = PLACEHOLDERS.find((p) => p.id === 'CHIMIE')!
@@ -226,7 +166,8 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
   const label = floor === 0 ? 'RDC' : floor === 1 ? '1er' : '2e'
 
   return (
-    <div className="map-canvas map-iso" ref={ref} onPointerDown={down} onContextMenu={(e) => e.preventDefault()}>
+    <div className="map-canvas map-iso" ref={ref} onPointerDown={gestures.onPointerDown} onContextMenu={gestures.onContextMenu}>
+      <MapCompass offset={angleDiff(cam.a, ANGLE0)} onReset={() => gestures.resetRotation(cam.a, ANGLE0)} />
       <svg className="map-svg" width={size.w} height={size.h} role="group" aria-label={open ? `Bâtiment Info / R&T, ${label} en 3D` : "Vue d'ensemble 3D du site"}>
         <g transform={M}>
           <SiteArt chimie={false} bikeIcon={false} />
