@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { concerns, daySegments, groupCode, groupsOf, parseModule, promoLabel, sessionTag, sortPromos } from '../src/lib/edt'
+import { concerns, daySegments, isCourseCode, parcoursOf, groupCode, groupsOf, parseModule, promoLabel, sessionTag, sortPromos } from '../src/lib/edt'
 
 describe('groupes tirés des intitulés Formadep', () => {
   it('sépare groupe de TD, demi-groupe de TP et cours', () => {
@@ -93,5 +93,29 @@ describe('journée', () => {
   it('séances qui se chevauchent : pas de trou négatif', () => {
     const items = daySegments([c('08:00', '10:00'), c('09:00', '11:00'), c('11:10', '12:00')], new Date('2026-12-01T07:00:00+01:00'))
     expect(items.map((i) => i.kind)).toEqual(['class', 'class', 'pause', 'class'])
+  })
+})
+
+describe('cours mutualisés (bloc « éclair » de Formadep, sans groupe)', () => {
+  it("un code de cours n'est pas un groupe", () => {
+    expect(isCourseCode('R5A09')).toBe(true)
+    expect(isCourseCode('SAE5.01')).toBe(true)
+    expect(isCourseCode('RT1A')).toBe(false)
+    expect(isCourseCode('FA3A')).toBe(false)
+    expect(parseModule('R5A09-VirtAv')).toEqual({ td: null, tp: null, course: 'R5A09 VirtAv' })
+    expect(groupsOf([{ module: 'R5A09-VirtAv', n: 3 }, { module: 'FA3A-R5A06-PMM', n: 2 }]).map((g) => g.td)).toEqual(['FA3A'])
+  })
+
+  it('cours de parcours : seulement le groupe de même lettre ; sans lettre : toute la promo', () => {
+    expect(parcoursOf('R5A09 VirtAv')).toBe('A')
+    expect(parcoursOf('R5C08 IA')).toBe('C')
+    expect(parcoursOf('SAE5.01')).toBe(null)
+    expect(parcoursOf('R1.01 Dev')).toBe(null)
+    expect(concerns('R5A09-VirtAv', 'FA3A', null)).toBe(true)
+    expect(concerns('R5C08-IA', 'FA3A', null)).toBe(false)
+    expect(concerns('R5C08-IA', 'FA3C', null)).toBe(true)
+    expect(concerns('SAE5.01', 'FA3A', null)).toBe(true)
+    expect(concerns('R5A09-VirtAv', 'RTAlt2', null)).toBe(true)
+    expect(sessionTag('R5A09-VirtAv', null, 'ATTAL', [])).toBe('Cours commun · parcours A')
   })
 })
