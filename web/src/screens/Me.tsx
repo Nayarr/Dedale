@@ -49,11 +49,8 @@ export function Me() {
           <span className="grow">
             <span className="t-sub">{name}</span>
             <br />
-            <span className="t-caption">Compte UPEC vérifié</span>
+            <span className="t-caption">Compte UPEC vérifié · nom tiré de ton adresse</span>
           </span>
-          <Link to="/moi/pseudo" className="btn btn-secondary btn-sm">
-            Modifier
-          </Link>
         </section>
 
         <div className="list-card">
@@ -143,7 +140,7 @@ export function Me() {
 
       <Sheet open={sheet === 'privacy'} onClose={() => setSheet(null)} title="Données et confidentialité">
         <div className="stack gap-12">
-          <p style={{ margin: 0 }}>Ce que voient les autres étudiants : ton pseudo, la salle, l'horaire, la taille du groupe et ta note.</p>
+          <p style={{ margin: 0 }}>Ce que voient les autres étudiants : ton prénom et l'initiale de ton nom, la salle, l'horaire, la taille du groupe et ta note.</p>
           <p style={{ margin: 0 }}>Ton adresse e-mail sert uniquement à te connecter. Elle n'est jamais affichée.</p>
           <p style={{ margin: 0 }}>Les signalements sont visibles 1 h, sans ton nom.</p>
         </div>

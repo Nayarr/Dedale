@@ -68,9 +68,6 @@ export const api = {
 
   profile: (id: string) => run<Profile>(supabase.from('profiles').select('id,display_name,dnd_banned_until,onboarded_at').eq('id', id).single()),
 
-  setDisplayName: (id: string, name: string) =>
-    run<Profile>(supabase.from('profiles').update({ display_name: name }).eq('id', id).select('id,display_name,dnd_banned_until,onboarded_at').single()),
-
   /** Présence en cours ou à venir de l'utilisateur. */
   myLivePresence: async (uid: string) => {
     const rows = await run<LivePresence[]>(supabase.from('live_presences').select('*').eq('user_id', uid).order('starts_at').limit(1))

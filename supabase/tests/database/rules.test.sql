@@ -21,8 +21,8 @@ insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-00000000000b', 'bob@etu.u-pec.fr',   'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-00000000000c', 'carol@etu.u-pec.fr', 'authenticated', 'authenticated');
 
-select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000000a'), 'alice',
-  'profil créé automatiquement avec le début de l''adresse');
+select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000000a'), 'Alice',
+  'profil créé automatiquement avec le prénom tiré de l''adresse');
 
 -- Cours de test : INFO-016 occupée maintenant, INFO-017 a cours dans 1h
 insert into promos (id, department_id, name) values (59, 32, 'BUT Info 1') on conflict (id) do nothing;

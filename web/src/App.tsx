@@ -10,7 +10,6 @@ import { TabBar, ToastProvider } from './components/ui'
 import { InstallSheet } from './components/InstallSheet'
 import { SlotSheet } from './components/SlotSheet'
 import { Login } from './screens/Login'
-import { Pseudo, onboardedKey } from './screens/Pseudo'
 import { Home, BuildingChips } from './screens/Home'
 import { Room } from './screens/Room'
 import { Presence } from './screens/Presence'
@@ -34,30 +33,15 @@ export function App() {
 }
 
 function Gate() {
-  const { ready, session, profile, profileLoaded } = useAuth()
+  const { ready, session } = useAuth()
   if (!ready) return <div className="screen" aria-busy="true" />
   if (!session) return <Login />
-  const key = onboardedKey(session.user.id)
-  let known = false
-  try {
-    known = localStorage.getItem(key) === '1'
-  } catch {
-    /* stockage indisponible */
-  }
-  // La base fait foi : pseudo déjà validé sur un autre appareil = pas d'écran pseudo.
-  if (!known && !profileLoaded) return <div className="screen" aria-busy="true" />
-  // Profil illisible (hors ligne) : on ne bloque pas sur l'écran pseudo.
-  const onboarded = known || !profile || !!profile.onboarded_at
-  if (onboarded && !known) {
-    try {
-      localStorage.setItem(key, '1')
-    } catch {
-      /* rien */
-    }
-  }
+  // Plus d'écran pseudo : le nom affiché (« Prénom N. ») est calculé par la base à partir de l'e-mail.
   return (
     <SiteProvider>
-      <FiltersProvider>{onboarded ? <Shell /> : <Pseudo />}</FiltersProvider>
+      <FiltersProvider>
+        <Shell />
+      </FiltersProvider>
     </SiteProvider>
   )
 }
@@ -74,7 +58,7 @@ function Shell() {
 
 function MobileLayout() {
   const { pathname } = useLocation()
-  const withTabs = !pathname.startsWith('/salle/') && pathname !== '/moi/pseudo'
+  const withTabs = !pathname.startsWith('/salle/')
   return (
     <>
       <Routes>
@@ -85,7 +69,6 @@ function MobileLayout() {
         <Route path="/profs" element={<Teachers />} />
         <Route path="/profs/:name" element={<Teacher key={pathname} />} />
         <Route path="/moi" element={<Me />} />
-        <Route path="/moi/pseudo" element={<Pseudo editing />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {withTabs && <TabBar />}
@@ -112,7 +95,6 @@ function DesktopLayout() {
           <Route path="/profs" element={<Teachers />} />
           <Route path="/profs/:name" element={<Teachers />} />
           <Route path="/moi" element={<Me />} />
-          <Route path="/moi/pseudo" element={<Pseudo editing />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

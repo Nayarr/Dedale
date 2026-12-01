@@ -83,7 +83,7 @@ export interface Profile {
   id: string
   display_name: string
   dnd_banned_until: string | null
-  /** pseudo validé une première fois (null : première connexion pas terminée) */
+  /** date de création du compte côté appli (toujours remplie depuis le nom bloqué) */
   onboarded_at: string | null
 }
 
