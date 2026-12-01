@@ -1,5 +1,5 @@
 import type { TeacherClass, TeacherState, TeacherStatus } from './types'
-import { MIN, addMin, atParis, dayKey, fmtDay, fmtTime } from './time'
+import { MIN, addMin, atParis, dayKey, fmtDay, fmtLongDay, fmtTime } from './time'
 import type { Segment } from './rooms'
 
 /** « FI1A-FI1A2-R1.01-Dev » -> « R1.01-Dev » : on retire les codes de groupe Formadep devant la ressource. */
@@ -109,4 +109,34 @@ export function mondayOf(d: Date): string {
 /** Semaine à afficher pour un prof sans cours aujourd'hui : celle de son prochain cours. */
 export function displayWeek(t: TeacherStatus, now: Date): string {
   return mondayOf(t.next_starts_at ? new Date(t.next_starts_at) : now)
+}
+
+/** Jusqu'où les flèches de la fiche prof remontent / avancent (jours calendaires autour d'aujourd'hui). */
+export const DAY_NAV_BACK = 14
+export const DAY_NAV_AHEAD = 21
+
+/** Jour ouvré suivant (dir = 1) ou précédent (dir = -1), en sautant le week-end. */
+export function stepSchoolDay(day: string, dir: 1 | -1): string {
+  let cur = atParis(day, '12:00')
+  for (;;) {
+    cur = addMin(cur, dir * 24 * 60)
+    const wd = cur.getUTCDay()
+    if (wd !== 0 && wd !== 6) return dayKey(cur)
+  }
+}
+
+/** Bornes (incluses) de la navigation par jour : de 2 semaines avant à 3 semaines après aujourd'hui. */
+export function dayNavBounds(today: string): { min: string; max: string } {
+  const noon = atParis(today, '12:00')
+  return { min: dayKey(addMin(noon, -DAY_NAV_BACK * 24 * 60)), max: dayKey(addMin(noon, DAY_NAV_AHEAD * 24 * 60)) }
+}
+
+/** Titre de la journée affichée : « Aujourd'hui », « Demain », « Hier », sinon le jour de la semaine (« Jeudi »). */
+export function dayTitle(day: string, today: string): string {
+  if (day === today) return "Aujourd'hui"
+  const noon = atParis(today, '12:00')
+  if (day === dayKey(addMin(noon, 24 * 60))) return 'Demain'
+  if (day === dayKey(addMin(noon, -24 * 60))) return 'Hier'
+  const w = fmtLongDay(atParis(day, '12:00')).split(' ')[0]
+  return w.charAt(0).toUpperCase() + w.slice(1)
 }
