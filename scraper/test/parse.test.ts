@@ -50,7 +50,7 @@ describe("semaine 41 (fixtures réelles)", () => {
   it.each([
     ["week41_dep32_promo59.html", 44],
     ["week41_dep32_promo60.html", 24],
-    ["week41_dep14_promo37.html", 50],
+    ["week41_dep14_promo37.html", 56], // dont 6 séances mutualisées (SAÉ 11, blocs « flash »)
     ["week41_dep2_promo1.html", 41],
     ["week41_dep31_promo58.html", 53],
   ])("%s : %i séances, toutes datées dans la semaine", (file, expected) => {
@@ -95,5 +95,28 @@ describe("séance de durée nulle", () => {
     const items = parseWeek(html, "2026-11-23");
     expect(items.map((i) => i.formadep_id)).toEqual([2]);
     expect(items[0]!.end > items[0]!.start).toBe(true);
+  });
+});
+
+describe("séances mutualisées (blocs « flash », icône éclair)", () => {
+  // BUT Info FA3, semaine du 30/11/2026 : des cours FI3A suivis aussi par FA3A, affichés sans groupe
+  const items = parseWeek(fixture("week49_dep32_promo72.html"), "2026-11-30");
+  const flash = items.filter((c) => c.formadep_id < 0);
+
+  it("sont lues, avec un id négatif (numérotation à part)", () => {
+    expect(flash.length).toBe(11);
+    expect(new Set(flash.map((c) => c.formadep_id)).size).toBe(11);
+  });
+
+  it("gardent horaires, salle et prof", () => {
+    expect(flash).toContainEqual(
+      expect.objectContaining({ date: "2026-11-30", start: "11:15", end: "12:45", module: "R5A09-VirtAv", room_code: "INFO-013", teacher: "ATTAL" }),
+    );
+    expect(flash).toContainEqual(expect.objectContaining({ date: "2026-12-01", start: "09:30", end: "11:00", module: "R5A07-AutoProd", teacher: "CHIBANI" }));
+    expect(flash).toContainEqual(expect.objectContaining({ date: "2026-12-04", start: "14:00", end: "17:00", module: "SAE5.01", room_code: "INFO-002" }));
+  });
+
+  it("n'empêchent pas la lecture des séances normales", () => {
+    expect(items.filter((c) => c.formadep_id > 0 && c.module.startsWith("FA3A-")).length).toBe(9);
   });
 });

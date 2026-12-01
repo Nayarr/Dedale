@@ -25,11 +25,23 @@ export function isTpOf(seg: string, td: string): boolean {
   return commonPrefix(s, norm(td)) >= 2 || /^TP[A-Z]?\d/.test(s)
 }
 
+/** Code de cours (« R5A09 », « R1.01 », « SAE5.01 », « SAÉ 13 ») et pas un groupe. */
+export const isCourseCode = (seg: string) => /^(R|SA[EÉ])\s?\d/i.test(seg.trim())
+
+/**
+ * Lettre de parcours d'un code de cours : « R5A09 » -> A, « R5C08 » -> C, « SAE3.A.01 » -> A ; null sans lettre
+ * (« R1.01 », « SAE5.01 »). Sert aux séances mutualisées, qui arrivent sans groupe.
+ */
+export function parcoursOf(module: string): string | null {
+  return module.trim().match(/^(?:R|SA[EÉ])\s?\d+\.?([A-Z])\.?\d/i)?.[1]?.toUpperCase() ?? null
+}
+
 export function parseModule(module: string): ParsedModule {
   const parts = module.split('-')
   if (parts.length < 2) return { td: null, tp: null, course: module.trim() }
   const td = parts[0].trim()
-  if (!td || td.length > 16) return { td: null, tp: null, course: module.trim() }
+  // séance sans groupe (cours mutualisé « R5A09-VirtAv », « SAE5.01 ») : le premier segment est le code du cours
+  if (!td || td.length > 16 || isCourseCode(td)) return { td: null, tp: null, course: module.trim().replace(/-/g, ' ').replace(/\s+/g, ' ') }
   let rest = parts.slice(1)
   let tp: string | null = null
   if (rest.length >= 2 && isTpOf(rest[0], td)) {
@@ -82,7 +94,13 @@ export function groupsOf(modules: { module: string; n: number }[]): GroupOption[
 /** La séance concerne-t-elle ce groupe (et ce demi-groupe, s'il est donné) ? */
 export function concerns(module: string, td: string, tp: string | null): boolean {
   const p = parseModule(module)
-  if (!p.td) return true // séance sans groupe : toute la promo
+  if (!p.td) {
+    // séance sans groupe : toute la promo, sauf un cours de parcours (« R5A09 » = parcours A)
+    // quand le groupe finit par une lettre de parcours (FA3A, FI3C) : seulement le groupe de même lettre
+    const letter = parcoursOf(p.course)
+    const groupLetter = td.trim().match(/([A-Z])$/)?.[1]
+    return !letter || !groupLetter || letter === groupLetter
+  }
   if (p.td !== td) return false
   return !p.tp || !tp || p.tp === tp
 }
@@ -145,7 +163,8 @@ export function sessionTag(module: string, kind: string | null, teacher: string 
   if (/autonomie/i.test(teacher ?? '')) return 'En autonomie'
   if (p.tp) return `${k ?? 'TP'} · demi-groupe ${g?.tps.find((t) => t.tp === p.tp)?.label ?? p.tp}`
   if (p.td) return `${k ?? 'TD'} · groupe ${g?.label ?? p.td}`
-  return k ?? 'Toute la promo'
+  const letter = parcoursOf(p.course)
+  return k ?? (letter ? `Cours commun · parcours ${letter}` : 'Toute la promo')
 }
 
 export type DayItem<C> =

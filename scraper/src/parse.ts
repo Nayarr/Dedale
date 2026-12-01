@@ -100,13 +100,21 @@ export function parseWeek(html: string, monday: string): ClassItem[] {
     days.push({ top, bottom: top + Number(m[1]), date: addDays(monday, idx) });
   }
 
+  // Séances de la promo : <div class="dd" id="Layer156810T1G00" …>
   const ddRe =
     /<div class="dd" id="Layer(\d+)T\d+G\d+[^"]*" style="[^"]*?width:(\d+)px;[^"]*?left:\s*(\d+)px;background-color:\s*#[0-9A-Fa-f]+;\s*top:(\d+)px;[^"]*">([\s\S]*?)<\/div>/g;
-  const seen = new Set<string>();
+  // Séances mutualisées (icône éclair, ex. un cours FI3A suivi aussi par FA3A) : <div class='flash' id="LayerFlash27837" …>.
+  // Autre numérotation que les « Layer » : stockées avec un id négatif pour ne jamais se mélanger.
+  const flashRe =
+    /<div class='flash' id="LayerFlash(\d+)" style="[^"]*?width:(\d+)px;[^"]*?left:\s*(\d+)px;[^"]*?top:(\d+)px;[^"]*">([\s\S]*?)<\/div>/g;
+  const blocks = [
+    ...[...html.matchAll(ddRe)].map((m) => ({ id: Number(m[1]), m })),
+    ...[...html.matchAll(flashRe)].map((m) => ({ id: -Number(m[1]), m })),
+  ];
+  const seen = new Set<number>();
   const out: ClassItem[] = [];
-  for (const m of html.matchAll(ddRe)) {
-    const id = m[1]!;
-    if (seen.has(id)) continue; // chaque bloc est présent en double dans le HTML
+  for (const { id, m } of blocks) {
+    if (seen.has(id)) continue; // chaque bloc « dd » est présent en double dans le HTML
     seen.add(id);
     const width = Number(m[2]);
     const left = Number(m[3]);
@@ -117,7 +125,7 @@ export function parseWeek(html: string, monday: string): ClassItem[] {
     const text = decodeEntities(m[5]!.replace(/<br\s*\/?>/gi, "|").replace(/<[^>]+>/g, "")).trim();
     const label = splitLabel(text);
     const base = {
-      formadep_id: Number(id),
+      formadep_id: id,
       date: day.date,
       start: pxToTime(left),
       end: pxToTime(left + width + 1),
