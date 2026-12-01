@@ -48,8 +48,8 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 27 | Itinéraire · changement d'étage (carte passée au 1er) | Itinéraire |
 | 28 | Itinéraire · arrivée (« On y est » valide la présence) | Itinéraire |
 | 29 | Profs · recherche par nom + profs suivis | Profs |
-| 30 | Prof en cours : salle actuelle, itinéraire, prochain moment sans cours | Profs |
-| 31 | Prof entre deux cours : sans cours jusqu'à, dernier et prochain cours | Profs |
+| 30 | Prof en cours : salle actuelle (« Voir la salle »), prochain moment sans cours | Profs |
+| 31 | Prof entre deux cours : sans cours jusqu'à, dernier cours, prochain cours (carte noire cliquable) | Profs |
 | 32 | Prof sans cours aujourd'hui : prochain cours et semaine | Profs |
 
 ## Vues PC (≥ 1024 px)

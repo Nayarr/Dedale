@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BellRing, CalendarPlus, ChevronLeft, Minus, Plus, Users, VolumeX } from 'lucide-react'
 import { api } from '../lib/api'
-import { BUILDINGS, buildDayPlan, endOptions, floorLong, STATE_LABEL } from '../lib/rooms'
-import { addMin, atParis, dayKey, fmtAgo, fmtDay, fmtTime, reservableDays } from '../lib/time'
+import { BREAK_MIN, BUILDINGS, buildDayPlan, endOptions, floorLong, STATE_LABEL } from '../lib/rooms'
+import { MIN, addMin, atParis, dayKey, fmtAgo, fmtDay, fmtTime, reservableDays } from '../lib/time'
 import type { ClassRow, LivePresence, PresenceMode, RoomState, RoomStatus } from '../lib/types'
 import { askPermission, schedule } from '../lib/notify'
 import { useNow } from '../state/hooks'
@@ -180,6 +180,7 @@ export function Room() {
         later={go === 'later'}
         onClose={() => setGo(null)}
         roomId={id}
+        familyIds={[...family]}
         presences={here}
         initialMode={state === 'shared' && go === 'now' ? 'open' : mode}
         onDone={() => navigate('/presence')}
@@ -254,6 +255,9 @@ function Group({ presences }: { presences: LivePresence[] }) {
   )
 }
 
+/** Heure de fermeture du site : on ne réserve pas au-delà. */
+const CLOSING = '20:00'
+
 /** Fin proposée par défaut : 1 h 30, sans dépasser le prochain cours. */
 function defaultEnd(now: Date, freeUntil: string | null): Date {
   const opts = endOptions(now, 120, freeUntil ? new Date(freeUntil) : null)
@@ -264,16 +268,18 @@ function GoSheet(props: {
   open: boolean
   onClose: () => void
   roomId: string
+  /** la salle et sa famille (salle à cloison mobile) : leurs cours comptent tous */
+  familyIds: string[]
   presences: LivePresence[]
   initialMode: PresenceMode
   /** ouverte depuis « Réserver un créneau » : jour et heure à choisir */
   later: boolean
   onDone: () => void
 }) {
-  const { open, onClose, roomId, presences, initialMode, later, onDone } = props
+  const { open, onClose, roomId, familyIds, presences, initialMode, later, onDone } = props
   const now = useNow()
   const toast = useToast()
-  const { refresh } = useSite()
+  const { refresh, myPresence, myReservations } = useSite()
   const { slot } = useFilters()
   const days = reservableDays(now)
   const today = dayKey(now)
@@ -282,7 +288,8 @@ function GoSheet(props: {
   // aujourd'hui : décalage en minutes (0 = maintenant) ; null = heure choisie (fromTime)
   const [offset, setOffset] = useState<number | null>(0)
   const [fromTime, setFromTime] = useState('10:00')
-  const [end, setEnd] = useState<number | null>(null)
+  // heure de départ choisie (« HH:MM ») ; null = proposée automatiquement
+  const [endTime, setEndTime] = useState<string | null>(null)
   const [size, setSize] = useState(1)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -293,7 +300,7 @@ function GoSheet(props: {
     setLastOpen(open)
     if (open) {
       setMode(initialMode)
-      setEnd(null)
+      setEndTime(null)
       setError(null)
       if (later) {
         // créneau cherché avec « Plus tard » s'il tombe dans la semaine, sinon demain (ou aujourd'hui) à 10 h
@@ -314,13 +321,14 @@ function GoSheet(props: {
     let cancelled = false
     setClasses(null)
     api
-      .dayClasses(day, roomId)
+      .dayClasses(day, familyIds.length ? familyIds : roomId)
       .then((c) => !cancelled && setClasses(c.filter((x) => !x.cancelled)))
       .catch(() => !cancelled && setClasses([]))
     return () => {
       cancelled = true
     }
-  }, [open, day, roomId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, day, roomId, familyIds.join()])
 
   const isToday = day === today
   const start =
@@ -330,15 +338,49 @@ function GoSheet(props: {
         : now
       : atParis(day, fromTime)
   const past = start.getTime() < now.getTime() - 60_000
-  const during = (classes ?? []).find((c) => new Date(c.starts_at) <= start && new Date(c.ends_at) > start)
-  // limite : prochain cours dans la salle ou prochain groupe « ne pas déranger »
-  const nextClass = (classes ?? []).map((c) => new Date(c.starts_at)).filter((d) => d > start)
+  // cours de la salle, chaque cours prolongé par la pause courte qui le suit (elle n'est pas libre)
+  const blocks = (classes ?? [])
+    .map((c) => ({ c, s: new Date(c.starts_at), e: new Date(c.ends_at) }))
+    .sort((x, y) => x.s.getTime() - y.s.getTime())
+  for (let i = 0; i < blocks.length - 1; i++) {
+    const gap = blocks[i + 1].s.getTime() - blocks[i].e.getTime()
+    if (gap > 0 && gap <= BREAK_MIN * MIN) blocks[i].e = blocks[i + 1].s
+  }
+  const during = blocks.find((x) => x.s <= start && x.e > start)
+  // limite : prochain cours dans la salle ou prochain groupe « ne pas déranger », sinon la fermeture
+  const nextClass = blocks.map((x) => x.s).filter((d) => d > start)
   const nextDnd = presences.filter((p) => p.mode === 'dnd' && new Date(p.starts_at) > start).map((p) => new Date(p.starts_at))
   const limits = [...nextClass, ...nextDnd]
   const limit = limits.length ? new Date(Math.min(...limits.map((d) => d.getTime()))) : null
-  const options = during || past ? [] : endOptions(start, 120, limit)
-  const chosen = options.find((o) => o.getTime() === end) ?? options[Math.min(2, options.length - 1)]
-  const someoneThere = presences.some((p) => new Date(p.starts_at) <= start && new Date(p.effective_end) > start)
+  const closing = atParis(day, CLOSING)
+  const endCap = limit && limit < closing ? limit : closing
+  const suggested = (() => {
+    const t = new Date(Math.ceil(addMin(start, 90).getTime() / (30 * MIN)) * 30 * MIN)
+    return t > endCap ? endCap : t
+  })()
+  const endAt = endTime ? atParis(day, endTime) : suggested
+  const overlaps = (s0: string, e0: string) => new Date(s0) < endAt && new Date(e0) > start
+  const someoneThere = presences.some((p) => overlaps(p.starts_at, p.effective_end))
+  const dndThere = presences.find((p) => p.mode === 'dnd' && overlaps(p.starts_at, p.effective_end))
+  const mine = [myPresence, ...myReservations].find((p) => p && overlaps(p.starts_at, p.effective_end))
+  const inBreak = during ? start >= new Date(during.c.ends_at) : false
+  let problem: string | null = null
+  if (classes !== null) {
+    if (past) problem = 'Cette heure est déjà passée.'
+    else if (during && inBreak) problem = `Pause entre deux cours (${fmtTime(during.c.ends_at)} – ${fmtTime(during.e)}) : la salle n'est pas libre.`
+    else if (during) problem = `Cours dans cette salle de ${fmtTime(during.c.starts_at)} à ${fmtTime(during.c.ends_at)}.`
+    else if (endAt <= start) problem = "L'heure de départ doit être après l'heure d'arrivée."
+    else if (endAt > endCap)
+      problem =
+        limit && limit <= closing
+          ? `${nextDnd.some((d) => d.getTime() === limit.getTime()) ? 'Un groupe « ne pas déranger » arrive' : 'Un cours commence'} à ${fmtTime(limit)} : départ au plus tard à ${fmtTime(limit)}.`
+          : `La salle ferme à ${CLOSING} : départ au plus tard à ${CLOSING}.`
+    else if (endAt.getTime() - start.getTime() < 15 * MIN) problem = 'Il faut rester au moins 15 minutes.'
+    else if (dndThere) problem = 'Un groupe a demandé à ne pas être dérangé sur ce créneau.'
+    else if (mode === 'dnd' && someoneThere) problem = 'Déjà du monde prévu sur ce créneau : « ne pas déranger » impossible.'
+    else if (mine) problem = mine.room_id === roomId ? 'Tu as déjà une réservation dans cette salle sur ce créneau.' : `Tu as déjà une présence sur ce créneau, en ${mine.room_id}.`
+  }
+  const chosen = classes !== null && !problem ? endAt : null
   const later_ = start.getTime() - now.getTime() > 5 * 60_000
 
   async function confirm() {
@@ -383,7 +425,7 @@ function GoSheet(props: {
                 aria-pressed={day === d}
                 onClick={() => {
                   setDay(d)
-                  setEnd(null)
+                  setEndTime(null)
                   if (d !== today) setOffset(null)
                 }}
               >
@@ -404,7 +446,7 @@ function GoSheet(props: {
                   aria-pressed={offset === m}
                   onClick={() => {
                     setOffset(m)
-                    setEnd(null)
+                    setEndTime(null)
                   }}
                 >
                   {m === 0 ? 'Maintenant' : m === 60 ? 'Dans 1 h' : `Dans ${m} min`}
@@ -427,7 +469,7 @@ function GoSheet(props: {
                   value={fromTime}
                   onChange={(e) => {
                     setFromTime(e.target.value)
-                    setEnd(null)
+                    setEndTime(null)
                   }}
                 />
               </span>
@@ -438,30 +480,32 @@ function GoSheet(props: {
           )}
         </div>
         <div className="stack gap-8">
-          <span className="t-strong">Jusqu'à</span>
+          <span className="t-strong">Je pars</span>
+          <label className="field">
+            <span className={`input ${problem ? 'is-invalid' : ''}`}>
+              <input
+                type="time"
+                step={300}
+                min={fmtTime(start)}
+                max={fmtTime(endCap)}
+                aria-label="Heure de départ"
+                aria-invalid={!!problem}
+                value={endTime ?? fmtTime(suggested)}
+                onChange={(e) => setEndTime(e.target.value || null)}
+              />
+            </span>
+          </label>
           {classes === null ? (
             <p className="help">Vérification du planning…</p>
-          ) : past ? (
-            <p className="help error">Cette heure est déjà passée.</p>
-          ) : during ? (
-            <p className="help error">
-              Cours dans cette salle de {fmtTime(during.starts_at)} à {fmtTime(during.ends_at)}.
+          ) : problem ? (
+            <p className="help error" role="alert">
+              {problem}
             </p>
-          ) : options.length === 0 ? (
-            <p className="help error">Un cours commence trop tôt pour s'installer.</p>
           ) : (
-            <div className="options" role="group" aria-label="Heure de fin">
-              {options.map((o) => (
-                <button key={o.getTime()} className="option" aria-pressed={chosen?.getTime() === o.getTime()} onClick={() => setEnd(o.getTime())}>
-                  {fmtTime(o)}
-                </button>
-              ))}
-            </div>
+            <span className="help">
+              {limit && limit <= closing ? `Libre jusqu'à ${fmtTime(limit)}` : `Libre jusqu'à la fermeture (${CLOSING})`} · prolongeable sur place.
+            </span>
           )}
-          <span className="help">
-            2 h maximum, prolongeable sur place.
-            {nextClass[0] ? ` Cours à ${fmtTime(nextClass[0])} dans cette salle.` : ''}
-          </span>
         </div>
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="t-strong">Combien êtes-vous ?</span>

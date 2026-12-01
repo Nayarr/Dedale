@@ -1347,3 +1347,78 @@ a {
 .iso-room .pa-room.is-tracked { stroke-width: 1.75; }
 .pa-pill.is-entrance rect { fill: var(--color-bg-ink); }
 .pa-pill.is-entrance text { fill: var(--color-accent-lime); }
+
+/* ---------- Salles rangées par bâtiment ---------- */
+.gap-20 { gap: 20px; }
+.building-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font: 700 16px var(--font-display);
+}
+.building-title .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--b);
+}
+.building-title .t-caption {
+  margin-left: auto;
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+
+.input.is-invalid {
+  border-color: var(--color-error-text);
+  box-shadow: 0 0 0 1px var(--color-error-text);
+}
+
+/* ---------- Fiche prof : dernier / prochain cours ---------- */
+.mini-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mini {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  text-decoration: none;
+  color: inherit;
+}
+.mini-label {
+  font-size: 11px;
+}
+.mini-big {
+  overflow-wrap: anywhere;
+}
+.mini-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+a.mini:hover {
+  box-shadow: inset 0 0 0 2px var(--color-border-strong);
+}
+.mini.is-highlight {
+  background: var(--color-bg-ink);
+  color: var(--color-text-inverse);
+}
+.mini.is-highlight .t-muted,
+.mini.is-highlight .t-caption {
+  color: rgb(255 255 255 / 0.7);
+}
+.mini.is-highlight .mini-go {
+  color: var(--color-accent-lime);
+}
+.room-hero-link {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 6px;
+}

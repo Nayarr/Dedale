@@ -46,8 +46,8 @@ select throws_like(
   'Cours dans cette salle%', 'impossible de s''installer pendant un cours');
 
 select throws_like(
-  $$ select start_presence('INFO-002', 'open', now() + interval '3 hours') $$,
-  'Durée maximale%', 'durée maximale 2h');
+  $$ select start_presence('INFO-002', 'open', now() + interval '13 hours') $$,
+  'Durée maximale%', 'durée maximale : une journée (plus de plafond de 2 h)');
 
 select throws_like(
   $$ select start_presence('INFO-002', 'open',
