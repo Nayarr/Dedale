@@ -20,7 +20,8 @@ interface User {
 const users: User[] = [];
 
 async function newUser(name: string): Promise<User> {
-  const email = `e2e-${name}-${RUN}@etu.u-pec.fr`;
+  // « prenom.nom » comme une vraie adresse UPEC : le nom affiché sera « Prenom E. »
+  const email = `${name}.e2e${RUN}@etu.u-pec.fr`;
   const password = `pw-${RUN}-${Math.random().toString(36).slice(2)}`;
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) throw error;
@@ -111,17 +112,17 @@ describe("comptes", () => {
     expect(error?.message).toMatch(/universitaire/);
   });
 
-  it("crée un profil avec un pseudo à l'inscription", async () => {
+  it("crée un profil au nom « Prénom N. » tiré de l'adresse", async () => {
     const { data } = await alice.db.from("profiles").select("id, display_name").eq("id", alice.id).single();
-    expect(data).toEqual({ id: alice.id, display_name: `e2e-alice-${RUN}`.slice(0, 32) });
+    expect(data).toEqual({ id: alice.id, display_name: "Alice E." });
   });
 
-  it("permet de changer son pseudo, pas celui des autres ni son statut de blocage", async () => {
-    expect((await alice.db.from("profiles").update({ display_name: "Alice" }).eq("id", alice.id)).error).toBeNull();
-    const { data: other } = await alice.db.from("profiles").update({ display_name: "pirate" }).eq("id", bob.id).select();
-    expect(other).toEqual([]);
-    const { error } = await alice.db.from("profiles").update({ dnd_banned_until: null }).eq("id", alice.id);
-    expect(error?.code).toBe("42501");
+  it("interdit de changer son nom, celui des autres et son statut de blocage", async () => {
+    expect((await alice.db.from("profiles").update({ display_name: "Le Boss" }).eq("id", alice.id)).error?.code).toBe("42501");
+    expect((await alice.db.from("profiles").update({ display_name: "pirate" }).eq("id", bob.id)).error?.code).toBe("42501");
+    expect((await alice.db.from("profiles").update({ dnd_banned_until: null }).eq("id", alice.id)).error?.code).toBe("42501");
+    const { data } = await alice.db.from("profiles").select("display_name").eq("id", alice.id).single();
+    expect(data?.display_name).toBe("Alice E.");
   });
 });
 
@@ -202,9 +203,9 @@ describe("présences", () => {
     expect(row, "aucun événement temps réel reçu").toMatchObject({ room_id: "INFO-002", mode: "open", group_size: 3 });
   });
 
-  it("les autres voient la présence avec le pseudo, et la salle passe en « partagée »", async () => {
+  it("les autres voient la présence avec le nom, et la salle passe en « partagée »", async () => {
     const { data } = await bob.db.from("live_presences").select("room_id, mode, group_size, note, display_name").eq("user_id", alice.id);
-    expect(data).toEqual([{ room_id: "INFO-002", mode: "open", group_size: 3, note: "révisions", display_name: "Alice" }]);
+    expect(data).toEqual([{ room_id: "INFO-002", mode: "open", group_size: 3, note: "révisions", display_name: "Alice E." }]);
     const { data: st } = await bob.db.rpc("room_status");
     expect(st!.find((r: { room_id: string }) => r.room_id === "INFO-002")).toMatchObject({ status: "shared", people: 3 });
   });
