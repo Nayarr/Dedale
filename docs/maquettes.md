@@ -111,7 +111,7 @@ Un bouton **2D | 3D** en haut à droite change de vue, sans quitter l'écran.
 Les deux vues lisent **les mêmes données** : le contour de chaque salle, des couloirs et des escaliers par étage, tirés une seule fois des plans.
 La 3D se construit en donnant de la hauteur à ces contours (pas de modélisation à la main).
 Côté code : 2D et 3D en SVG. La 3D est une vue isométrique « à plat » (rotation puis écrasement vertical) ; les volumes sont des empilements de la même forme. On ouvre le bâtiment étage par étage.
-Gestes : glisser pour tourner, clic droit / Maj ou deux doigts pour déplacer, molette ou pincer pour zoomer (dézoom limité pour ne pas déformer les volumes).
+Gestes comme Google Maps, en 2D et en 3D : un doigt (ou glisser) déplace ; pincer ou la molette zoome sous le doigt ; deux doigts qui tournent (ou clic droit / Ctrl + glisser) font pivoter autour du point touché ; double appui ou double clic = zoom avant. Une **boussole** apparaît dès que la carte est tournée et la remet dans son sens de départ. En 2D, les textes restent droits. Dézoom de la 3D limité pour ne pas déformer les volumes.
 
 Concepts v2 (C1 à C6) : plans réels du bâtiment Info / R&T, Chimie et GEA en « plan à venir », cour avec fontaine et abri à vélos.
 

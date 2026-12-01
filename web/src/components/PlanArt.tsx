@@ -214,10 +214,13 @@ interface TilesProps {
   skipTracked?: boolean
   onRoom?: (r: PlanRoom) => void
   dragged?: () => boolean
+  /** angle (degrés) qui remet les textes droits quand la carte est tournée */
+  textAngle?: number
 }
 
 /** Salles en tuiles, escaliers et ascenseurs d'un étage. */
-export function FloorTiles({ plan, looks, rooms, selected, labels = true, skipTracked = false, onRoom, dragged }: TilesProps) {
+export function FloorTiles({ plan, looks, rooms, selected, labels = true, skipTracked = false, onRoom, dragged, textAngle = 0 }: TilesProps) {
+  const upright = (cx: number, cy: number) => (textAngle ? `rotate(${textAngle} ${cx} ${cy})` : undefined)
   const i = TILE_INSET
   const click = (r: PlanRoom) => {
     if (dragged?.()) return
@@ -255,7 +258,7 @@ export function FloorTiles({ plan, looks, rooms, selected, labels = true, skipTr
         const code = shortCode(r.roomId, rooms.get(r.roomId)?.label)
         const fs = Math.max(8 / REF, Math.min(15 / REF, (tw - 6 / REF) / (code.length * 0.62)))
         texts.push(
-          <text key={`t${r.key}`} x={x + w / 2} y={y + h / 2} className={`pa-code s-${st}`} style={{ fontSize: fs }}>
+          <text key={`t${r.key}`} x={x + w / 2} y={y + h / 2} className={`pa-code s-${st}`} style={{ fontSize: fs }} transform={upright(x + w / 2, y + h / 2)}>
             {code}
           </text>,
         )
@@ -290,7 +293,7 @@ export function FloorTiles({ plan, looks, rooms, selected, labels = true, skipTr
           }
         if (lines)
           texts.push(
-            <text key={`t${r.key}`} x={x + w / 2} y={y + h / 2 - ((lines.length - 1) * fs * 1.2) / 2} className="pa-name" style={{ fontSize: fs }}>
+            <text key={`t${r.key}`} x={x + w / 2} y={y + h / 2 - ((lines.length - 1) * fs * 1.2) / 2} className="pa-name" style={{ fontSize: fs }} transform={upright(x + w / 2, y + h / 2)}>
               {lines.map((l, j) => (
                 <tspan key={j} x={x + w / 2} dy={j ? fs * 1.2 : 0}>
                   {l}

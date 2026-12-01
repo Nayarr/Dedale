@@ -1964,3 +1964,27 @@ a.mini:hover {
     position: static;
   }
 }
+
+/* boussole (cartes tournées), comme Google Maps */
+.map-compass {
+  position: absolute;
+  z-index: 3;
+  right: 28px;
+  top: 236px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.map-compass svg {
+  transition: transform 0.05s linear;
+}
+.map-screen.is-mobile .map-compass {
+  right: 20px;
+  top: calc(var(--safe-top) + 124px);
+}

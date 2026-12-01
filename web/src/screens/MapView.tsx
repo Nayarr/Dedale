@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowUpRight, Layers, MapPin, Search, X } from 'lucide-react'
 import { api } from '../lib/api'
-import { ENTRANCES, FLOOR_PLANS, INFO_RT_BOX, PLACEHOLDERS, PLAN_FLOORS, STREET, planFloorOf, planTarget, shortCode, type Box, type PlanFloorId, type PlanRoom } from '../lib/plan'
+import { ENTRANCES, FLOOR_PLANS, INFO_RT_BOX, PLACEHOLDERS, PLAN_FLOORS, STREET, planFloorOf, planTarget, shortCode, type PlanFloorId, type PlanRoom } from '../lib/plan'
 import { BUILDINGS, floorLong, initials, rowFromStatus } from '../lib/rooms'
 import type { BuildingId, FreeRoom, Room, RoomState } from '../lib/types'
 import { useFilters, useSlotRange } from '../state/filters'
@@ -12,6 +12,9 @@ import { useAuth } from '../state/auth'
 import { StatusPill, useToast } from '../components/ui'
 import { EntranceGaps, FloorTiles, Pill, RoomPin, SiteArt, Slab } from '../components/PlanArt'
 import { Map3D } from './Map3D'
+import { MapCompass } from '../components/MapCompass'
+import { useMapGestures } from '../state/mapGestures'
+import { angleDiff, panBy, project, svgMatrix, type MapCam } from '../lib/mapCamera'
 
 type View = '2d' | '3d'
 export const FLOOR_LABEL: Record<PlanFloorId, string> = { 0: 'RDC', 1: '1er', 2: '2e' }
@@ -273,26 +276,26 @@ interface Map2DProps {
 
 function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter, desktop }: Map2DProps) {
   const ref = useRef<SVGSVGElement>(null)
-  const [size, setSize] = useState({ w: 1000, h: 800 })
-  // vue : origine (x, y) en unités du plan et échelle k (pixels par unité)
-  const [cam, setCam] = useState({ x: 0, y: 0, k: 0.4 })
-  const moved = useRef(0)
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const [size, setSize] = useState({ w: 0, h: 0 }) // mesurée par le ResizeObserver
+  // caméra commune avec la 3D (sans écrasement) : échelle, translation et rotation (0 = nord du plan)
+  const [cam, setCam] = useState<MapCam>({ s: 0.4, tx: 0, ty: 0, a: 0 })
 
-  // cadrages des concepts : C1 (bâtiment entier), C2 (salle choisie, PC), C3 (téléphone)
-  const frame = (w: number, h: number, sel: string | null) => {
+  // cadrages des concepts : C1 (bâtiment entier), C2 (salle choisie, PC), C3 (téléphone).
+  // (x, y) = point du plan en haut à gauche de l'écran, k = échelle
+  const frame = (w: number, h: number, sel: string | null): MapCam => {
     const r = sel ? FLOOR_PLANS[floor].rooms.find((x) => x.roomId === sel) : null
+    const cam = (k: number, x: number, y: number): MapCam => ({ s: k, a: 0, tx: -x * k, ty: -y * k })
     if (r && desktop) {
       const k = 0.5
-      return { k, x: r.b[0] + r.b[2] / 2 - (w * 0.446) / k, y: r.b[1] - 300 / k }
+      return cam(k, r.b[0] + r.b[2] / 2 - (w * 0.446) / k, r.b[1] - 300 / k)
     }
     if (w < 640) {
       const k = 0.36
       const cx = r ? r.b[0] + r.b[2] / 2 : 1720
-      return { k, x: cx - w / 2 / k, y: 94 - 200 / k }
+      return cam(k, cx - w / 2 / k, 94 - 200 / k)
     }
     const k = Math.min((w - 130) / INFO_RT_BOX[2], (h - 260) / (INFO_RT_BOX[3] + 400))
-    return { k, x: 50 - 40 / k - Math.max(0, (w - 130 - INFO_RT_BOX[2] * k) / 2) / k, y: 94 - 200 / k }
+    return cam(k, 50 - 40 / k - Math.max(0, (w - 130 - INFO_RT_BOX[2] * k) / 2) / k, 94 - 200 / k)
   }
 
   useEffect(() => {
@@ -305,102 +308,92 @@ function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter,
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  // cadrage des concepts quand la taille, l'étage ou la salle choisie change, ou sur « recentrer »
+  // Cadrage des concepts au premier affichage, sur une salle choisie ou sur « recentrer ». Ailleurs, comme
+  // sur Google Maps, la carte reste où on l'a mise : changer d'étage ou de taille d'écran (barre d'adresse
+  // du téléphone qui apparaît) garde le centre de l'écran au même endroit.
+  const shown = useRef<{ w: number; h: number } | null>(null)
   useEffect(() => {
+    if (!shown.current) return
     setCam(frame(size.w, size.h, selected))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, floor, recenter, size.w, size.h])
-
-  const zoomAt = (f: number, cx: number, cy: number) =>
-    setCam((c) => {
-      const k = Math.min(Math.max(c.k * f, 0.04), 2.5)
-      const r = ref.current!.getBoundingClientRect()
-      const px = cx - r.left
-      const py = cy - r.top
-      return { k, x: c.x + px / c.k - px / k, y: c.y + py / c.k - py / k }
-    })
+  }, [selected, recenter])
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault()
-      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY)
-    }
-    el.addEventListener('wheel', wheel, { passive: false })
-    return () => el.removeEventListener('wheel', wheel)
-  }, [])
+    if (!size.w || !size.h) return // pas encore mesurée
+    const prev = shown.current
+    shown.current = { w: size.w, h: size.h }
+    if (!prev) setCam(frame(size.w, size.h, selected))
+    else setCam((c) => panBy(c, (size.w - prev.w) / 2, (size.h - prev.h) / 2))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h])
 
-  function down(e: RPointerEvent<SVGSVGElement>) {
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (pointers.current.size === 1) moved.current = 0
-    const move = (ev: PointerEvent) => {
-      const prev = pointers.current.get(ev.pointerId)
-      if (!prev) return
-      const pts = [...pointers.current.entries()]
-      if (pts.length >= 2) {
-        const o = pts.find(([id]) => id !== ev.pointerId)![1]
-        const d0 = Math.hypot(prev.x - o.x, prev.y - o.y)
-        const d1 = Math.hypot(ev.clientX - o.x, ev.clientY - o.y)
-        if (d0 > 0) zoomAt(d1 / d0, (ev.clientX + o.x) / 2, (ev.clientY + o.y) / 2)
-      } else {
-        const dx = ev.clientX - prev.x
-        const dy = ev.clientY - prev.y
-        setCam((c) => ({ ...c, x: c.x - dx / c.k, y: c.y - dy / c.k }))
-      }
-      moved.current += Math.abs(ev.clientX - prev.x) + Math.abs(ev.clientY - prev.y)
-      pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
-    }
-    const up = (ev: PointerEvent) => {
-      pointers.current.delete(ev.pointerId)
-      if (pointers.current.size === 0) {
-        window.removeEventListener('pointermove', move)
-        window.removeEventListener('pointerup', up)
-        window.removeEventListener('pointercancel', up)
-      }
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
-  }
+  // gestes comme Google Maps (déplacer, pincer, tourner à deux doigts, molette, double clic, clic droit)
+  const gestures = useMapGestures({ ref, sq: 1, setCam, limits: () => ({ min: 0.04, max: 2.5 }) })
 
   const plan = FLOOR_PLANS[floor]
-  const upp = 1 / cam.k
+  const upp = 1 / cam.s
+  const at = (x: number, y: number) => project(cam, 1, x, y)
   const top = Math.min(...plan.rooms.map((r) => r.b[1]), ...plan.stairs.map((s) => s[1])) - 6
   const sel = selected ? plan.rooms.find((r) => r.roomId === selected) : null
   const chimie = PLACEHOLDERS.find((p) => p.id === 'CHIMIE')!
   const gea = PLACEHOLDERS.find((p) => p.id === 'GEA')!
-  const vb: Box = [cam.x, cam.y, size.w / cam.k, size.h / cam.k]
-  // pastilles de département au-dessus des ailes, jamais sous la barre de recherche
-  const pillY = Math.max(top - 27 * upp, cam.y + (size.w < 640 ? 150 : 105) * upp)
+  const deg = (cam.a * 180) / Math.PI
+  // pastilles de département au-dessus des ailes, gardées à l'écran et jamais sous la barre de recherche
+  const wingPill = (x: number) => {
+    const [px, py] = at(x, top)
+    return [Math.min(Math.max(px, 80), size.w - 80), Math.max(py - 27, size.w < 640 ? 150 : 105)] as const
+  }
+  const [rtX, rtY] = wingPill(620)
+  const [infoX, infoY] = wingPill(2060)
+  const [chX, chY] = at(chimie.at[0], chimie.at[1] + 40)
+  const [geaX, geaY] = at(gea.at[0], gea.at[1])
 
   return (
     <div className="map-canvas">
-      <svg ref={ref} className="map-svg" viewBox={vb.join(' ')} onPointerDown={down} role="group" aria-label={`Plan du ${floorLong(floor)}, bâtiment Info / R&T`}>
-        <SiteArt onSoon={onSoon} />
-        <text
-          x={STREET.labelAt[0]}
-          y={STREET.labelAt[1]}
-          className="pa-street-label"
-          transform={`rotate(${STREET.angle} ${STREET.labelAt[0]} ${STREET.labelAt[1]})`}
-          style={{ fontSize: 12 * upp }}
-        >
-          {STREET.label}
-        </text>
-        <Slab floor={floor} />
-        <EntranceGaps floor={floor} gap={9 * upp} />
-        <FloorTiles plan={plan} looks={info} rooms={rooms} selected={selected} onRoom={onRoom} dragged={() => moved.current > 6} />
-        <Pill x={Math.max(620, cam.x + 70 * upp)} y={pillY} upp={upp} cls="b-rt" text={`R&T · ${freeOf(floor, 'RT')} libre${freeOf(floor, 'RT') > 1 ? 's' : ''}`} />
-        <Pill x={Math.min(2060, cam.x + (size.w - 70) / cam.k)} y={pillY} upp={upp} cls="b-info" text={`Info · ${freeOf(floor, 'INFO')} libre${freeOf(floor, 'INFO') > 1 ? 's' : ''}`} />
-        <g role="button" tabIndex={0} onClick={() => onSoon('Chimie')} className="pa-pill-btn">
-          <Pill x={chimie.at[0]} y={chimie.at[1] + 40} upp={upp} cls="b-chimie" text="Chimie · plan à venir" />
+      <MapCompass offset={angleDiff(cam.a, 0)} onReset={() => gestures.resetRotation(cam.a, 0)} />
+      <svg
+        ref={ref}
+        className="map-svg"
+        width={size.w}
+        height={size.h}
+        onPointerDown={gestures.onPointerDown}
+        onContextMenu={gestures.onContextMenu}
+        role="group"
+        aria-label={`Plan du ${floorLong(floor)}, bâtiment Info / R&T`}
+      >
+        {/* le plan (tourne avec la carte) */}
+        <g transform={svgMatrix(cam, 1)}>
+          <SiteArt onSoon={onSoon} />
+          <text
+            x={STREET.labelAt[0]}
+            y={STREET.labelAt[1]}
+            className="pa-street-label"
+            transform={`rotate(${STREET.angle} ${STREET.labelAt[0]} ${STREET.labelAt[1]})`}
+            style={{ fontSize: 12 * upp }}
+          >
+            {STREET.label}
+          </text>
+          <Slab floor={floor} />
+          <EntranceGaps floor={floor} gap={9 * upp} />
+          <FloorTiles plan={plan} looks={info} rooms={rooms} selected={selected} onRoom={onRoom} dragged={gestures.dragged} textAngle={-deg} />
         </g>
-        <g role="button" tabIndex={0} onClick={() => onSoon('GEA')} className="pa-pill-btn">
-          <Pill x={gea.at[0]} y={gea.at[1]} upp={upp} cls="b-gea" text="GEA · plan à venir" />
+        {/* étiquettes à l'écran : toujours droites, comme sur Google Maps */}
+        <Pill x={rtX} y={rtY} cls="b-rt" text={`R&T · ${freeOf(floor, 'RT')} libre${freeOf(floor, 'RT') > 1 ? 's' : ''}`} />
+        <Pill x={infoX} y={infoY} cls="b-info" text={`Info · ${freeOf(floor, 'INFO')} libre${freeOf(floor, 'INFO') > 1 ? 's' : ''}`} />
+        <g role="button" tabIndex={0} onClick={() => !gestures.dragged() && onSoon('Chimie')} className="pa-pill-btn">
+          <Pill x={chX} y={chY} cls="b-chimie" text="Chimie · plan à venir" />
         </g>
-        {ENTRANCES[floor].map((e, k) => (
-          <Pill key={k} x={(e.x1 + e.x2) / 2} y={e.y + 26 * upp} upp={upp} cls="is-entrance" text="↑ Entrée" />
-        ))}
-        {sel && <RoomPin x={sel.b[0] + sel.b[2] / 2} y={sel.b[1] + 4} upp={upp} />}
+        <g role="button" tabIndex={0} onClick={() => !gestures.dragged() && onSoon('GEA')} className="pa-pill-btn">
+          <Pill x={geaX} y={geaY} cls="b-gea" text="GEA · plan à venir" />
+        </g>
+        {ENTRANCES[floor].map((e, k) => {
+          const [ex, ey] = at((e.x1 + e.x2) / 2, e.y)
+          return <Pill key={k} x={ex} y={ey + 26} cls="is-entrance" text="↑ Entrée" />
+        })}
+        {sel &&
+          (() => {
+            const [px, py] = at(sel.b[0] + sel.b[2] / 2, sel.b[1] + sel.b[3] / 2)
+            return <RoomPin x={px} y={py - 6} />
+          })()}
       </svg>
     </div>
   )
