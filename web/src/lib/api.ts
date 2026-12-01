@@ -42,7 +42,8 @@ export const api = {
   },
 
   /** Séances d'une journée (toutes salles, ou une seule). */
-  dayClasses: async (day: string, roomId?: string) => {
+  /** Cours d'un jour, éventuellement limités à une salle ou à une famille de salles (006, 006 bis, 006 / 006 bis). */
+  dayClasses: async (day: string, roomId?: string | string[]) => {
     let q = supabase
       .from('classes')
       .select('id,room_id,starts_at,ends_at,module,kind,cancelled,promos(name)')
@@ -50,7 +51,8 @@ export const api = {
       .lt('starts_at', atParis(day, DAY_END).toISOString())
       .gt('ends_at', atParis(day, DAY_START).toISOString())
       .order('starts_at')
-    if (roomId) q = q.eq('room_id', roomId)
+    if (Array.isArray(roomId)) q = q.in('room_id', roomId)
+    else if (roomId) q = q.eq('room_id', roomId)
     type Row = ClassRow & { promos: { name: string } | null }
     const rows = await run<Row[]>(q as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>)
     return rows.map(({ promos, ...c }) => ({ ...c, promo_name: promos?.name ?? null }))

@@ -59,6 +59,9 @@ export function SlotSheet({ open, onClose, laterOnly = false }: { open: boolean;
 
   const days = nextSchoolDays(now, DAY_COUNT)
   const todayKey = dayKey(now)
+  // durée rapide en cours : déduite des heures, elle reste allumée tant qu'elle correspond au créneau
+  const laterMinutes = Math.round((atParis(draft.day, draft.to).getTime() - atParis(draft.day, draft.from).getTime()) / 60_000)
+  const afternoon = draft.from === '13:30' && draft.to === '17:30'
   const setLaterDuration = (m: number) => {
     const start = atParis(draft.day, draft.from)
     setDraft({ ...draft, to: fmtTime(addMin(start, m)) })
@@ -120,13 +123,13 @@ export function SlotSheet({ open, onClose, laterOnly = false }: { open: boolean;
             </div>
             <div className="stack gap-8">
               <span className="t-strong">Durée rapide</span>
-              <div className="options">
+              <div className="options" role="group" aria-label="Durée rapide">
                 {DURATIONS.map((m) => (
-                  <button key={m} className="option" onClick={() => setLaterDuration(m)}>
+                  <button key={m} className="option" aria-pressed={!afternoon && laterMinutes === m} onClick={() => setLaterDuration(m)}>
                     {durationLabel(m)}
                   </button>
                 ))}
-                <button className="option" onClick={() => setDraft({ ...draft, from: '13:30', to: '17:30' })}>
+                <button className="option" aria-pressed={afternoon} onClick={() => setDraft({ ...draft, from: '13:30', to: '17:30' })}>
                   Après-midi
                 </button>
               </div>

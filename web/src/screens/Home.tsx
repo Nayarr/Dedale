@@ -140,20 +140,12 @@ export function Home() {
         ) : count === 0 ? (
           <EmptyState from={from} to={to} classes={slotDay === data.day ? data.classes : (laterClasses ?? [])} />
         ) : (
-          <ul className={desktop ? 'room-grid' : 'room-list'} aria-label="Salles libres">
-            {available.map((r) => (
-              <RoomRow key={r.roomId} row={r} current={r.roomId === selected} />
-            ))}
-          </ul>
+          <ByBuilding rows={available} desktop={desktop} selected={selected} label="libre" />
         )}
         {others.length > 0 && count > 0 && (
           <>
             <h2 className="t-h2 section-title">Occupées ou bientôt prises</h2>
-            <ul className={desktop ? 'room-grid' : 'room-list'}>
-              {others.map((r) => (
-                <RoomRow key={r.roomId} row={r} current={r.roomId === selected} />
-              ))}
-            </ul>
+            <ByBuilding rows={others} desktop={desktop} selected={selected} />
           </>
         )}
         {stale && (
@@ -209,6 +201,39 @@ export function Home() {
       </div>
     )
   }
+}
+
+/** Salles rangées par bâtiment (Info, R&T, Chimie, GEA), puis par étage et numéro. */
+function ByBuilding({ rows, desktop, selected, label }: { rows: RowView[]; desktop: boolean; selected?: string; label?: string }) {
+  const groups = BUILDING_ORDER.map((b) => ({
+    b,
+    rows: rows
+      .filter((r) => r.building === b)
+      .sort((x, y) => (x.floor ?? 9) - (y.floor ?? 9) || x.roomId.localeCompare(y.roomId)),
+  })).filter((g) => g.rows.length > 0)
+  return (
+    <div className="stack gap-20">
+      {groups.map(({ b, rows: list }) => (
+        <section key={b} className={`building-group ${BUILDINGS[b].cls}`} aria-label={BUILDINGS[b].name}>
+          <h2 className="building-title">
+            <span className="dot" aria-hidden />
+            {BUILDINGS[b].name}
+            {label && (
+              <span className="t-caption">
+                {list.length} {label}
+                {list.length > 1 ? 's' : ''}
+              </span>
+            )}
+          </h2>
+          <ul className={desktop ? 'room-grid' : 'room-list'}>
+            {list.map((r) => (
+              <RoomRow key={r.roomId} row={r} current={r.roomId === selected} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
 }
 
 export function BuildingChips({ value, onChange }: { value: string | null; onChange: (b: (typeof BUILDING_ORDER)[number] | null) => void }) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BellRing, ChevronLeft, Star } from 'lucide-react'
+import { ArrowRight, BellRing, ChevronLeft, Star } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, floorShort } from '../lib/rooms'
 import { addMin, atParis, dayKey, fmtDuration, fmtTime } from '../lib/time'
@@ -147,19 +147,16 @@ export function Teacher() {
                 Il est peut-être au bureau ou en salle des profs : son emploi du temps ne dit pas où.
               </span>
             </section>
-            <div className="row gap-8" style={{ alignItems: 'stretch' }}>
+            <div className="mini-row">
               <Mini label="Dernier cours" big={t.last_room_label ?? '—'} sub={t.last_ends_at ? `fini à ${fmtTime(t.last_ends_at)}` : "pas encore aujourd'hui"} />
               <Mini
                 label="Prochain cours"
                 big={t.next_room_label ?? '—'}
                 sub={t.next_starts_at ? `${relDay(t.next_starts_at, now) === "aujourd'hui" ? 'à' : relDay(t.next_starts_at, now)} ${fmtTime(t.next_starts_at)}` : 'aucun'}
+                to={t.next_room_id ? `/salle/${encodeURIComponent(t.next_room_id)}` : undefined}
+                highlight
               />
             </div>
-            {t.next_room_id && t.free_until && (
-              <Link to={`/salle/${t.next_room_id}`} className="btn btn-secondary block">
-                Voir la salle du prochain cours ({t.next_room_id})
-              </Link>
-            )}
           </>
         )}
 
@@ -239,24 +236,35 @@ function RoomCard(p: {
       <div className="sub" style={{ fontSize: 13 }}>
         {[p.title ? p.room : null, b ? `Bât. ${b.short}` : null, p.floor != null ? floorShort(p.floor) : null, p.extra].filter(Boolean).join(' · ')}
       </div>
-      {p.roomId && !p.title && (
-        <Link to={`/salle/${p.roomId}`} className="btn btn-primary btn-sm mt-8" style={{ alignSelf: 'flex-start', display: 'inline-flex' }}>
-          Voir la salle
+      {p.roomId && (
+        <Link to={`/salle/${encodeURIComponent(p.roomId)}`} className="btn btn-primary btn-sm mt-8 room-hero-link">
+          Voir la salle <ArrowRight size={16} aria-hidden />
         </Link>
       )}
     </section>
   )
 }
 
-function Mini({ label, big, sub }: { label: string; big: string; sub: string }) {
-  return (
-    <div className="card grow stack gap-4" style={{ padding: 14 }}>
-      <span className="t-label t-muted" style={{ fontSize: 11 }}>
-        {label}
-      </span>
-      <span className="t-h2">{big}</span>
+/** Petite carte « Dernier cours » / « Prochain cours » ; cliquable quand la salle est connue. */
+function Mini({ label, big, sub, to, highlight }: { label: string; big: string; sub: string; to?: string; highlight?: boolean }) {
+  const body = (
+    <>
+      <span className="t-label t-muted mini-label">{label}</span>
+      <span className="t-h2 mini-big">{big}</span>
       <span className="t-caption">{sub}</span>
-    </div>
+      {to && (
+        <span className="mini-go">
+          Voir la salle <ArrowRight size={14} aria-hidden />
+        </span>
+      )}
+    </>
+  )
+  return to ? (
+    <Link to={to} className={`card mini ${highlight ? 'is-highlight' : ''}`} aria-label={`${label} : ${big}, ${sub}. Voir la salle`}>
+      {body}
+    </Link>
+  ) : (
+    <div className="card mini">{body}</div>
   )
 }
 

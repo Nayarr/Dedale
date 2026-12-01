@@ -25,6 +25,9 @@ export const STATE_LABEL: Record<RoomState, string> = {
   class: 'En cours',
 }
 
+/** Pause entre deux cours (en minutes) qui ne compte pas comme un créneau libre (comme class_break_max_min en base). */
+export const BREAK_MIN = 15
+
 /** Heures d'ouverture prises en compte pour le planning d'une salle. */
 export const DAY_START = '08:00'
 export const DAY_END = '19:00'
@@ -148,7 +151,12 @@ export function buildDayPlan(
     const start = b.start < dayStart ? dayStart : b.start
     const end = b.end > dayEnd ? dayEnd : b.end
     if (end <= dayStart || start >= dayEnd) continue
-    if (start.getTime() - cursor.getTime() >= minFreeMin * MIN) {
+    const gap = start.getTime() - cursor.getTime()
+    const prev = out[out.length - 1]
+    if (gap > 0 && gap <= BREAK_MIN * MIN && prev?.kind === 'class' && b.kind === 'class') {
+      // pause entre deux cours : la salle n'est pas libre pour autant
+      out.push({ kind: 'class', start: cursor, end: start, label: 'Pause entre deux cours', now: isNow(cursor, start) })
+    } else if (gap >= minFreeMin * MIN) {
       out.push({ kind: 'free', start: cursor, end: start, label: 'Libre', now: isNow(cursor, start) })
     }
     const s = start < cursor ? cursor : start
