@@ -72,8 +72,9 @@ Filtres par bâtiment et par étage. Chaque salle dit jusqu'à quand elle reste 
 
 ### Fiche salle
 
-Le planning du jour, cours par cours, avec les trous entre deux séances. On y
-annonce sa venue en deux modes :
+Le planning du jour, cours par cours, avec les trous entre deux séances (une
+pause de 15 min ou moins entre deux cours n'est pas un trou : la salle reste
+occupée). On y annonce sa venue en deux modes :
 
 - **Ouvert à tous** : d'autres peuvent rejoindre ;
 - **Ne pas déranger** : la salle apparaît prise, personne ne peut rejoindre.
@@ -83,8 +84,10 @@ Si des gens sans l'appli occupent la salle, on la **signale** ; si une salle
 
 ### Présence
 
-« J'y vais » → « On y est » (dans les 15 min) → « On part ». Prolongeable sur
-place, coupée automatiquement au début du cours suivant. Rappels par
+« J'y vais » → « On y est » (dans les 15 min) → « On part ». On choisit le jour,
+l'heure d'arrivée et l'heure de départ (jusqu'au prochain cours, au plus tard
+20:00) ; l'erreur s'affiche avant de valider. Prolongeable sur place, coupée
+automatiquement au début du cours suivant. Rappels par
 notification locale : valider sa présence, cours dans 10 min, salle libérée.
 
 On peut aussi **réserver un créneau plus tard dans la semaine** (« Réserver un
@@ -95,8 +98,36 @@ réserve dès le lundi. Les réservations à venir s'affichent sur l'accueil, av
 ### Profs
 
 Recherche d'un prof dans les emplois du temps : en cours (où, jusqu'à quand),
-entre deux cours, ou sans cours aujourd'hui. On peut suivre ses profs pour les
-retrouver d'un geste. C'est l'emploi du temps, jamais une position.
+entre deux cours, ou sans cours aujourd'hui. Des flèches parcourent son emploi
+du temps jour par jour (week-end sauté, limité aux semaines récupérées). On peut
+suivre ses profs pour les retrouver d'un geste. C'est l'emploi du temps, jamais
+une position.
+
+### Emploi du temps
+
+À la première connexion, on indique son BUT, sa promo et son groupe (groupe de
+TD, demi-groupe de TP) ; c'est enregistré sur le compte et se change dans Moi.
+L'onglet **EDT** montre ensuite sa semaine : chaque cours avec sa salle, son
+bâtiment, son prof, les pauses et les trous. Sur PC, la semaine est en grille.
+On peut aussi regarder l'emploi du temps de n'importe quel autre groupe.
+
+Les groupes ne sont pas une donnée à part dans Formadep : ils sont au début de
+l'intitulé de chaque séance (`FI1A-FI1A2-R1.05-SQL` = groupe FI1A, demi-groupe
+FI1A2 ; `FA3A` = alternance, 3e année, groupe A). Voir `web/src/lib/edt.ts`.
+
+### Carte
+
+Plans réels du bâtiment Info / R&T (RDC, 1er, 2e), en 2D ou en 3D isométrique :
+chaque salle colorée selon son état, entrées, escaliers, ascenseur. En 3D, le
+bâtiment s'ouvre étage par étage et se fait pivoter. Chimie et GEA : « plan à
+venir ».
+
+### Compte
+
+Connexion par code à 6 chiffres envoyé sur l'adresse UPEC, sans mot de passe ;
+la session reste ouverte. Le nom affiché est **« Prénom N. »**, tiré de
+l'adresse (`prenom.nom@…`) et non modifiable : personne ne peut se cacher
+derrière un pseudo.
 
 ### Temps réel et hors ligne
 
@@ -229,8 +260,8 @@ npm run health            # health check de la base locale
 npm run scrape -- --dry-run   # scraper sans base, affiche le JSON
 ```
 
-Les tests E2E créent leurs propres comptes `e2e-…@etu.u-pec.fr` et une promo de
-test, puis suppriment tout.
+Les tests E2E créent leurs propres comptes `alice.e2e…@etu.u-pec.fr` (nom
+affiché « Alice E. ») et une promo de test, puis suppriment tout.
 
 ### Variables du scraper
 
@@ -252,10 +283,12 @@ test, puis suppriment tout.
 | Réservation à l'avance | jusqu'au dimanche de la semaine en cours (`presence_max_weeks_ahead` = 0 ; 1 ouvre aussi la semaine suivante) |
 | Réservations à venir | 5 au plus par personne (`presence_max_upcoming`) |
 | Validation « on y est » | dans les 15 min après le début, sinon la présence expire (possible dès 10 min avant) |
-| Durée max | 120 min, prolongeable sur place |
+| Durée | heure de départ libre, jusqu'au prochain cours (au plus tard 20:00) ; prolongeable sur place (`presence_max_duration_min` = 720) |
+| Pause entre deux cours | 15 min ou moins : la salle reste occupée (`class_break_max_min`) |
 | Signalement « occupée » | expire après 60 min |
 | Contestation | 1 signalement « personne ici » annule les « ne pas déranger » en cours |
 | Abus | 3 présences contestées en 30 jours = « ne pas déranger » bloqué 7 jours |
+| Nom affiché | « Prénom N. » calculé depuis l'e-mail, non modifiable |
 
 - Un cours (non annulé) reprend toujours la main : impossible de s'installer pendant un cours, et une présence est coupée au début du cours suivant.
 - Mode **ouvert** : d'autres peuvent rejoindre. Mode **ne pas déranger** : impossible s'il y a déjà du monde ; personne ne peut rejoindre.
@@ -268,7 +301,11 @@ test, puis suppriment tout.
 ## API pour le front
 
 Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`,
-`live_presences`, `reports`, `announcements`, `profiles`.
+`departments`, `promos`, `live_presences`, `reports`, `announcements`, `profiles`.
+
+Écriture directe : seulement sa propre formation dans `profiles`
+(`promo_id`, `group_td`, `group_tp`). Le nom (`display_name`) est calculé par
+la base à l'inscription et n'est modifiable par personne.
 
 | Fonction (`supabase.rpc`) | Rôle |
 |---|---|
@@ -281,6 +318,7 @@ Lecture directe (utilisateur connecté) : `rooms`, `buildings`, `classes`,
 | `report_room({ p_room_id, p_kind, p_note? })` | `occupied` (gens sans l'appli) / `empty` (personne ici) |
 | `teacher_status({ p_query?, p_names?, p_at? })` | profs dont le nom contient `p_query` (ou liste `p_names`) : `class`, `free` (jusqu'à `free_until`), `off` (pas de cours aujourd'hui) |
 | `teacher_classes({ p_name, p_from, p_to })` | séances d'un prof sur une période, sans doublons entre groupes |
+| `promo_modules({ p_promo_id })` | intitulés distincts des séances d'une promo et leur nombre, pour en déduire ses groupes |
 
 Les profs viennent de `classes.teacher` (vue `class_teachers` : un nom par ligne,
 sans « Autonomie … », « ABSENCE »…).
@@ -352,6 +390,8 @@ Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
 2. `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
    Avec `SUPABASE_DB_POOLER_HOST` rempli (bouton « Connect » du Dashboard > Session pooler), ces scripts passent par l'URL de la base : pas besoin de `supabase login` ni de `prod:link`. Sans lui : `npm run prod:link` d'abord.
    La migration `20261129000000_api_grants.sql` accorde explicitement les droits aux rôles de l'API (la RLS reste la barrière).
+   Ordre : Vercel déploie `main` dès la fusion. Une migration qui **ajoute** ce que le nouveau front lit (colonnes, fonctions)
+   se pousse **avant** de fusionner : l'ancien front l'ignore, le nouveau la trouve déjà là.
 3. Auth : activer le hook *Before User Created* → `public.hook_before_user_created` (Authentication > Hooks).
 4. Mails : SMTP Resend, modèles « Confirm signup » et « Magic Link » avec le code `{{ .Token }}` (fichier `supabase/templates/code.html`), limite d'envoi. Pas à pas : [docs/mails.md](docs/mails.md).
 5. `npm run prod:scrape` pour une première récupération des emplois du temps, puis `npm run prod:health`.
@@ -374,10 +414,10 @@ supabase/
 scraper/               Formadep → Supabase (Node/TS), tests sur des pages Formadep réelles
 checks/                tests E2E de l'API et health check (avec le calendrier des vacances)
 web/                   appli React (PWA installable) : mobile + vue PC
-├── src/screens/       un fichier par écran (Home, Room, Presence, Teachers…)
-├── src/components/    feuilles, cartes de présence, logo
-├── src/lib/           client Supabase, heures de Paris, salles, profs
-└── src/state/         auth, filtres, réglages
+├── src/screens/       un fichier par écran (Home, Room, Presence, Teachers, Edt, MapView, Map3D…)
+├── src/components/    feuilles, dessin des plans (PlanArt), logo
+├── src/lib/           client Supabase, heures de Paris, salles, profs, plans, emploi du temps (edt)
+└── src/state/         auth, filtres, réglages, promos et groupes
 
 docker/                images de l'appli (Caddy) et du scraper, lancées par compose.yaml
 tools/                 scripts Docker et de prod, prototype Python d'origine
