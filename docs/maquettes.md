@@ -16,7 +16,7 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | Écran – desktop | Vues PC 1440 × 900 (barre latérale · contenu · détail), une par écran mobile sauf l'itinéraire |
 | Plans – Bâtiment Info/RT | Plans du RDC, du 1er et du 2e étage (source de la carte) |
 | Carte – concepts v2 | Concepts C1 à C6 de la carte 2D / 3D isométrique, copiés dans les pages écrans |
-| Archives – carte v1 | Anciens écrans de la carte v1 (19–22, 33–35) |
+| Archives – carte v1 | Anciens écrans remplacés : carte v1 (19–22, 33–35), choix du pseudo (03, D03) |
 
 ## Écrans mobile
 
@@ -24,7 +24,6 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 |---|---|---|
 | 01 | Connexion (e-mail UPEC) | Accès |
 | 02 | Code de vérification | Accès |
-| 03 | Choisir un pseudo | Accès |
 | 04 | Installer l'application (PWA) | Accès |
 | 05 | Salles libres maintenant (+ bannière blocus) | Trouver une salle |
 | 06 | Choisir un créneau | Trouver une salle |
@@ -55,6 +54,8 @@ Fichier : [SallesResa – Pistes de style](https://www.figma.com/design/92UaP8oD
 | 37 | Prof · emploi du temps du lendemain (bouton « Aujourd'hui » pour revenir) | Profs |
 | 38 | Prof · jour sans cours | Profs |
 
+Le nom affiché est **« Prénom N. »**, tiré de l'adresse UPEC et non modifiable : plus d'écran de choix du pseudo.
+
 ## Vues PC (≥ 1024 px)
 
 Même découpage partout : **barre latérale** (navigation Salles / Carte / Profs / Moi, filtres de créneau, bâtiment et étage), **contenu** au centre, **détail** à droite (400 px).
@@ -63,7 +64,7 @@ Pas d'**itinéraire** sur PC (on ne se déplace pas avec son ordinateur) : ni é
 
 | Vue | Correspond à | Disposition |
 |---|---|---|
-| D01–D03 | 01–03 accès | identité visuelle à gauche, formulaire à droite |
+| D01–D02 | 01–02 accès | identité visuelle à gauche, formulaire à droite |
 | D05 | 05 + 10 | grille de salles, salle partagée en détail |
 | D06 | 06 | fenêtre « Quand ? » |
 | D07 | 07 | aucune salle libre, sans panneau de détail |

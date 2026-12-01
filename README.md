@@ -291,7 +291,7 @@ Temps réel : tables `presences` et `reports` publiées sur `supabase_realtime`.
 
 | Écran | Route |
 |---|---|
-| Connexion, code, pseudo | (non connecté) |
+| Connexion, code (nom affiché « Prénom N. » tiré de l'e-mail, non modifiable) | (non connecté) |
 | Salles libres, créneau, présence à valider, hors ligne | `/` |
 | Fiche salle, J'y vais, signaler | `/salle/:id` |
 | Ma présence, prolonger, on part | `/presence` |
