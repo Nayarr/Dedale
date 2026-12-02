@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom'
 import { CalendarDays, GraduationCap, List, Map, User } from 'lucide-react'
 import { Logo } from './components/Logo'
@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './state/auth'
 import { SiteProvider, useSite } from './state/site'
 import { FiltersProvider, durationLabel, useFilters } from './state/filters'
 import { useDesktop } from './state/hooks'
+import { useThemeSync } from './state/theme'
 import { TabBar, ToastProvider } from './components/ui'
 import { InstallSheet } from './components/InstallSheet'
 import { SlotSheet } from './components/SlotSheet'
@@ -24,6 +25,7 @@ import { initials } from './lib/rooms'
 import { fmtTime } from './lib/time'
 
 export function App() {
+  useThemeSync()
   return (
     <BrowserRouter>
       <ToastProvider>
@@ -74,26 +76,66 @@ function Shell() {
   )
 }
 
+/*
+ * Téléphone : l'appli défile dans un conteneur fixe plein écran, pas dans la page. La page ne défile donc
+ * jamais : la barre d'adresse du navigateur ne se replie plus ni ne réapparaît d'un onglet à l'autre (pendant
+ * un chargement court, par exemple), et la barre d'onglets reste à la même hauteur partout.
+ */
 function MobileLayout() {
   const { pathname } = useLocation()
   const withTabs = !pathname.startsWith('/salle/') && pathname !== '/edt/formation'
+  const scroller = useRef<HTMLDivElement>(null)
+  // la carte garde sa vue quand on choisit une salle : une seule « page » pour toutes ses adresses
+  const pageKey = pathname.startsWith('/carte') ? '/carte' : pathname
+  const dir = usePageDirection(pageKey)
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo(0, 0)
+  }, [pageKey])
   return (
     <>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/salle/:id" element={<Room key={pathname} />} />
-        <Route path="/presence" element={<Presence />} />
-        <Route path="/carte/:id?" element={<MapView />} />
-        <Route path="/edt" element={<Edt />} />
-        <Route path="/edt/formation" element={<Formation />} />
-        <Route path="/profs" element={<Teachers />} />
-        <Route path="/profs/:name" element={<Teacher key={pathname} />} />
-        <Route path="/moi" element={<Me />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <div className="app-scroll" ref={scroller}>
+        <div key={pageKey} className={`page ${dir ? `page-in dir-${dir}` : ''}`}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/salle/:id" element={<Room key={pathname} />} />
+            <Route path="/presence" element={<Presence />} />
+            <Route path="/carte/:id?" element={<MapView />} />
+            <Route path="/edt" element={<Edt />} />
+            <Route path="/edt/formation" element={<Formation />} />
+            <Route path="/profs" element={<Teachers />} />
+            <Route path="/profs/:name" element={<Teacher key={pathname} />} />
+            <Route path="/moi" element={<Me />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </div>
       {withTabs && <TabBar />}
     </>
   )
+}
+
+/** ordre des onglets (pour glisser vers la gauche ou la droite) et profondeur (fiche = on avance) */
+const TAB_ORDER = ['/', '/carte', '/edt', '/profs', '/moi']
+function pagePlace(path: string): [number, number] {
+  const seg = path.split('/').filter(Boolean)
+  if (seg[0] === 'salle' || seg[0] === 'presence') return [0, 1]
+  const tab = TAB_ORDER.indexOf(seg[0] ? `/${seg[0]}` : '/')
+  return [Math.max(0, tab), seg[0] === 'carte' ? 0 : Math.max(0, seg.length - 1)]
+}
+/** sens de l'animation d'entrée de la page : null au premier affichage */
+function usePageDirection(key: string): 'fwd' | 'back' | 'fade' | null {
+  const prev = useRef<string | null>(null)
+  const dir = useRef<'fwd' | 'back' | 'fade' | null>(null)
+  if (prev.current !== key) {
+    if (prev.current == null) dir.current = null
+    else {
+      const [t0, d0] = pagePlace(prev.current)
+      const [t1, d1] = pagePlace(key)
+      dir.current = t0 === t1 ? (d1 > d0 ? 'fwd' : d1 < d0 ? 'back' : 'fade') : t1 > t0 ? 'fwd' : 'back'
+    }
+    prev.current = key
+  }
+  return dir.current
 }
 
 function DesktopLayout() {
