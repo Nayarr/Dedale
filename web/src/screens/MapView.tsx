@@ -144,8 +144,8 @@ export function MapView() {
       <ul className="map-legend" aria-label="Légende">
         <li className="s-free">Libre</li>
         <li className="s-shared">Partagée</li>
-        <li className="s-dnd">Pas dispo</li>
-        <li className="s-class">Cours</li>
+        <li className="s-dnd">Pris</li>
+        <li className="s-occupied">Signalée</li>
       </ul>
 
       {!desktop && picked && (
