@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type PointerEvent as RPointerEvent, type RefObject, type SetStateAction } from 'react'
-import { angleDiff, panBy, rotateAt, zoomAt, type MapCam } from '../lib/mapCamera'
+import { angleDiff, easeInOut, lerpCam, panBy, rotateAt, zoomAt, type MapCam } from '../lib/mapCamera'
 
 /**
  * Gestes des cartes, comme Google Maps.
@@ -14,15 +14,23 @@ export function useMapGestures(opts: {
   setCam: Dispatch<SetStateAction<MapCam>>
   /** bornes du zoom, relues à chaque geste (elles dépendent du cadrage) */
   limits: () => { min: number; max: number }
+  /** appelé dès que la personne touche la carte (pour quitter le suivi de la boussole) */
+  onInteract?: () => void
 }) {
   const { ref, sq, setCam } = opts
   const limitsRef = useRef(opts.limits)
   limitsRef.current = opts.limits
+  const interactRef = useRef(opts.onInteract)
+  interactRef.current = opts.onInteract
   const pointers = useRef(new Map<number, { x: number; y: number; type: string }>())
   const moved = useRef(0)
   const twist = useRef({ total: 0, rotating: false })
   const lastTap = useRef<{ t: number; x: number; y: number } | null>(null)
   const anim = useRef<number | null>(null)
+  const stop = () => {
+    if (anim.current) cancelAnimationFrame(anim.current)
+    anim.current = null
+  }
 
   const local = (x: number, y: number): [number, number] => {
     const r = ref.current?.getBoundingClientRect()
@@ -44,11 +52,15 @@ export function useMapGestures(opts: {
     const wheel = (e: Event) => {
       const w = e as WheelEvent
       w.preventDefault()
+      stop()
+      interactRef.current?.()
       const [x, y] = local(w.clientX, w.clientY)
       zoom(Math.exp(-w.deltaY * (w.ctrlKey ? 0.01 : 0.0015)), x, y)
     }
     const dbl = (e: Event) => {
       const m = e as MouseEvent
+      stop()
+      interactRef.current?.()
       const [x, y] = local(m.clientX, m.clientY)
       zoom(2, x, y)
     }
@@ -62,7 +74,8 @@ export function useMapGestures(opts: {
   }, [ref, zoom])
 
   const onPointerDown = (e: RPointerEvent<Element>) => {
-    if (anim.current) cancelAnimationFrame(anim.current)
+    stop()
+    interactRef.current?.()
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType })
     if (pointers.current.size === 1) moved.current = 0
     twist.current = { total: 0, rotating: false }
@@ -130,6 +143,7 @@ export function useMapGestures(opts: {
     const r = ref.current?.getBoundingClientRect()
     if (!r) return
     const delta = angleDiff(north, from)
+    stop()
     const t0 = performance.now()
     let done = 0
     const step = (t: number) => {
@@ -143,8 +157,31 @@ export function useMapGestures(opts: {
     anim.current = requestAnimationFrame(step)
   }
 
+  /**
+   * Vol de la caméra jusqu'à `to` (recentrer, aller sur une salle, sur sa position) au lieu d'un saut :
+   * le centre glisse, le zoom et la rotation suivent. Un geste sur la carte l'interrompt.
+   */
+  const flyTo = (from: MapCam, to: MapCam, ms?: number) => {
+    const r = ref.current?.getBoundingClientRect()
+    stop()
+    if (!r || !r.width || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setCam(to)
+    // durée selon la distance parcourue à l'écran (comme Google Maps : court pour un petit saut)
+    const far = Math.hypot(to.tx - from.tx, to.ty - from.ty) / Math.max(r.width, r.height) + Math.abs(Math.log(to.s / from.s)) + Math.abs(angleDiff(to.a, from.a))
+    const dur = ms ?? Math.min(900, 380 + 260 * far)
+    const t0 = performance.now()
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / dur)
+      setCam(lerpCam(from, to, sq, easeInOut(k), r.width, r.height))
+      anim.current = k < 1 ? requestAnimationFrame(step) : null
+    }
+    anim.current = requestAnimationFrame(step)
+  }
+
   return {
     onPointerDown,
+    flyTo,
+    /** une animation de caméra est-elle en cours ? */
+    flying: () => anim.current != null,
     onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
     /** vrai si le geste en cours a déplacé la carte (pour ne pas ouvrir une salle en fin de glissé) */
     dragged: () => moved.current > 6,

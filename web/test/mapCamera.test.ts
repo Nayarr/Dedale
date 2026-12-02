@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleDiff, panBy, project, rotateAt, unproject, zoomAt, type MapCam } from '../src/lib/mapCamera'
+import { angleDiff, camAt, lerpCam, panBy, project, rotateAt, unproject, zoomAt, type MapCam } from '../src/lib/mapCamera'
 
 const cam: MapCam = { s: 0.4, tx: 120, ty: -60, a: 0.43 }
 const close = (p: [number, number], q: [number, number]) => {
@@ -24,6 +24,20 @@ describe('caméra des cartes (façon Google Maps)', () => {
       const under = unproject(cam, sq, 40, 90)
       const z = zoomAt(cam, 1.7, 40, 90, 0.05, 2)
       close(project(z, sq, ...under), [40, 90])
+    })
+
+    it(`camAt montre le point demandé à l'endroit demandé (écrasement ${sq})`, () => {
+      close(project(camAt(sq, 1200, 640, 180, 300, 0.5, 1.1), sq, 1200, 640), [180, 300])
+    })
+
+    it(`un vol part de la caméra de départ et arrive pile sur celle d'arrivée (écrasement ${sq})`, () => {
+      const to = camAt(sq, 1500, 900, 200, 340, 0.9, -2.9)
+      expect(lerpCam(cam, to, sq, 0, 400, 800)).toEqual(cam)
+      expect(lerpCam(cam, to, sq, 1, 400, 800)).toEqual(to)
+      const mid = lerpCam(cam, to, sq, 0.5, 400, 800)
+      expect(mid.s).toBeCloseTo(Math.sqrt(cam.s * to.s))
+      // tourne par le plus court : de 0,43 à -2,9 rad, en passant par π et non par 0
+      expect(Math.abs(angleDiff(mid.a, cam.a))).toBeLessThan(Math.PI / 2 + 0.01)
     })
   }
 

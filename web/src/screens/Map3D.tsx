@@ -3,9 +3,11 @@ import { ArrowLeft } from 'lucide-react'
 import { BIKE_SHELTER, ENTRANCES, FLOOR_PLANS, INFO_RT_CENTER, PLACEHOLDERS, envelopePath, shortCode, type PlanFloorId, type PlanRoom } from '../lib/plan'
 import type { Room } from '../lib/types'
 import { AccessIcon, BikeIcon, EntranceGaps, FloorTiles, Pill, RoomPin, SiteArt, Slab, tileShape } from '../components/PlanArt'
-import type { RoomInfo } from './MapView'
+import type { MapLoc, RoomInfo } from './MapView'
 import { useMapGestures } from '../state/mapGestures'
-import { angleDiff, panBy } from '../lib/mapCamera'
+import { angleDiff, camAt, panBy } from '../lib/mapCamera'
+import { useMapFollow } from '../state/mapFollow'
+import { MeAccuracy, MeMarker, screenHeading } from '../components/MeMarker'
 import { MapCompass } from '../components/MapCompass'
 
 /*
@@ -39,6 +41,7 @@ interface Props {
   freeOn: (f: PlanFloorId) => number
   recenter: number
   desktop: boolean
+  loc: MapLoc
 }
 
 interface Cam {
@@ -49,7 +52,7 @@ interface Cam {
   a: number
 }
 
-export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onSoon, freeOn, recenter }: Props) {
+export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onSoon, freeOn, recenter, loc }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 }) // mesurée par le ResizeObserver
   const [cam, setCam] = useState<Cam>({ s: 0.25, tx: 0, ty: 0, a: ANGLE0 })
@@ -60,22 +63,22 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
     return [m.A * c.s * x + m.C * c.s * y + c.tx, m.B * c.s * x + m.D * c.s * y + c.ty]
   }
 
-  /** cadrage des concepts, à l'angle de départ */
-  const frame = (w: number, h: number): Cam => {
-    const { A, B, C, D } = mat(ANGLE0)
+  /** cadrage des concepts, à l'angle de départ (ou à l'angle `a` : on garde la rotation pour aller sur une salle) */
+  const frame = (w: number, h: number, a = ANGLE0): Cam => {
+    const { A, B, C, D } = mat(a)
     if (!open) {
       // vue d'ensemble (C4) : le bâtiment occupe un peu plus de la moitié de la largeur
       const mobile = w < 640
       const s = Math.min(0.32, (w * (mobile ? 0.62 : 0.57)) / 2604)
       const [cx, cy] = INFO_RT_CENTER
-      return { s, a: ANGLE0, tx: w * (mobile ? 0.5 : 0.47) - (A * cx + C * cy) * s, ty: h * (mobile ? 0.46 : 0.38) - (B * cx + D * cy) * s }
+      return { s, a, tx: w * (mobile ? 0.5 : 0.47) - (A * cx + C * cy) * s, ty: h * (mobile ? 0.46 : 0.38) - (B * cx + D * cy) * s }
     }
     // étage ouvert (C5, C6) : zoom sur la salle choisie, sinon sur la salle de référence
     const s = w < 640 ? 0.3 : 0.42
     const id = selected ?? FOCUS[floor]
     const r = id ? FLOOR_PLANS[floor].rooms.find((x) => x.roomId === id) : null
     const [fx, fy] = r ? [r.b[0] + r.b[2] / 2, r.b[1] + r.b[3] / 2] : INFO_RT_CENTER
-    return { s, a: ANGLE0, tx: w * 0.45 - (A * fx + C * fy) * s, ty: h * 0.4 - (B * fx + D * fy) * s }
+    return { s, a, tx: w * 0.45 - (A * fx + C * fy) * s, ty: h * 0.4 - (B * fx + D * fy) * s }
   }
 
   useEffect(() => {
@@ -97,9 +100,18 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
   // pas quand on change d'étage : la caméra reste où elle est
   // (changer de taille d'écran, par exemple la barre d'adresse du téléphone, garde le centre de l'écran)
   const shown = useRef<{ w: number; h: number } | null>(null)
+  const last = useRef({ open, recenter })
   useEffect(() => {
     if (!shown.current) return
-    setCam(frame(size.w, size.h))
+    const reframe = last.current.open !== open || last.current.recenter !== recenter
+    last.current = { open, recenter }
+    // vol de la caméra : ouvrir / fermer le bâtiment et « recentrer » reviennent à l'angle de départ ; aller sur
+    // une salle garde la rotation et le zoom s'il est déjà assez proche ; fermer la fiche ne bouge rien
+    if (reframe) gestures.flyTo(cam, frame(size.w, size.h))
+    else if (selected && open) {
+      const f = frame(size.w, size.h, cam.a)
+      gestures.flyTo(cam, cam.s > f.s ? zoomKeep(f, cam.s) : f)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, selected, recenter])
   useEffect(() => {
@@ -114,8 +126,17 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
   // Gestes comme Google Maps (un doigt déplace, deux doigts zooment et tournent, molette, double clic…).
   // Dézoom limité à 80 % du cadrage de départ : les hauteurs sont en pixels d'écran, un plan trop petit
   // sous des volumes de hauteur fixe déformerait les bâtiments (trop hauts pour leur emprise).
-  const gestures = useMapGestures({ ref, sq: SQ, setCam, limits: () => ({ min: frame(size.w, size.h).s * 0.8, max: 1.6 }) })
+  const gestures = useMapGestures({ ref, sq: SQ, setCam, limits: () => ({ min: frame(size.w, size.h).s * 0.8, max: 1.6 }), onInteract: loc.onInteract })
   const dragged = gestures.dragged
+  /** même cadrage que `f` (salle au même endroit de l'écran) mais à l'échelle s */
+  const zoomKeep = (f: Cam, s: number): Cam => {
+    const id = selected ?? FOCUS[floor]
+    const r = id ? FLOOR_PLANS[floor].rooms.find((x) => x.roomId === id) : null
+    if (!r) return f
+    const [fx, fy] = [r.b[0] + r.b[2] / 2, r.b[1] + r.b[3] / 2]
+    return camAt(SQ, fx, fy, size.w * 0.45, size.h * 0.4, s, f.a)
+  }
+  useMapFollow({ sq: SQ, cam, setCam, size, me: loc.me, heading: loc.heading, mode: loc.mode, locateTick: loc.locateTick, flyTo: gestures.flyTo, flying: gestures.flying, minScale: 0.35 })
 
   const M = `matrix(${A * cam.s} ${B * cam.s} ${C * cam.s} ${D * cam.s} ${cam.tx} ${cam.ty})`
   const chimie = PLACEHOLDERS.find((p) => p.id === 'CHIMIE')!
@@ -171,6 +192,7 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
       <svg className="map-svg" width={size.w} height={size.h} role="group" aria-label={open ? `Bâtiment Info / R&T, ${label} en 3D` : "Vue d'ensemble 3D du site"}>
         <g transform={M}>
           <SiteArt chimie={false} bikeIcon={false} />
+          {loc.me && <MeAccuracy x={loc.me.x} y={loc.me.y} r={loc.me.acc} />}
         </g>
         {(() => {
           // pictogramme de l'abri à vélos, à plat sur l'écran (pas déformé par la vue)
@@ -270,6 +292,11 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
             })()}
           </>
         )}
+        {loc.me &&
+          (() => {
+            const [mx, my] = iso(loc.me.x, loc.me.y)
+            return <MeMarker x={mx} y={my} angle={loc.heading != null ? screenHeading(cam, SQ, loc.me.x, loc.me.y, loc.heading) : null} />
+          })()}
       </svg>
 
       {!open ? (

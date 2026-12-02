@@ -60,3 +60,27 @@ export function angleDiff(a: number, b: number): number {
   if (d < -Math.PI) d += 2 * Math.PI
   return d
 }
+
+/** Caméra d'échelle s et d'angle a qui montre le point du plan (x, y) au point de l'écran (X, Y). */
+export function camAt(sq: number, x: number, y: number, X: number, Y: number, s: number, a: number): MapCam {
+  const m = matOf(a, sq)
+  return { s, a, tx: X - (m.A * x + m.C * y) * s, ty: Y - (m.B * x + m.D * y) * s }
+}
+
+/**
+ * Étape k (0 → 1) d'un vol de la caméra c0 vers c1, dans un écran W × H : le point du plan au centre de
+ * l'écran glisse en ligne droite, l'échelle varie en proportion (zoom régulier à l'œil) et l'angle tourne par
+ * le plus court chemin.
+ */
+export function lerpCam(c0: MapCam, c1: MapCam, sq: number, k: number, W: number, H: number): MapCam {
+  if (k <= 0) return c0
+  if (k >= 1) return c1
+  const [x0, y0] = unproject(c0, sq, W / 2, H / 2)
+  const [x1, y1] = unproject(c1, sq, W / 2, H / 2)
+  const s = c0.s * Math.pow(c1.s / c0.s, k)
+  const a = c0.a + angleDiff(c1.a, c0.a) * k
+  return camAt(sq, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, W / 2, H / 2, s, a)
+}
+
+/** Accélère puis freine (vols de caméra). */
+export const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
