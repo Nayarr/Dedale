@@ -148,6 +148,14 @@ export function roomName(name: string | null): string | null {
   if (/^Bureau prof RT/.test(name)) return 'Bureau Dept. R&T'
   return name
 }
+/** Type d'un local non suivi qui a sa propre couleur sur la carte. */
+export type RoomKind = 'wc' | 'secretariat'
+export function roomKind(name: string | null): RoomKind | null {
+  if (!name) return null
+  if (/^San\./.test(name)) return 'wc'
+  if (/^Secr[ée]tariat/.test(name)) return 'secretariat'
+  return null
+}
 /** Étage du plan où se trouve une salle (null si elle n'est pas sur les plans). */
 export function planFloorOf(roomId: string): PlanFloorId | null {
   for (const f of PLAN_FLOORS) if (FLOOR_PLANS[f].rooms.some((r) => r.roomId === roomId)) return f
