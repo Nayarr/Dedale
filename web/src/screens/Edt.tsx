@@ -270,7 +270,7 @@ export function Edt() {
               it.kind === 'class' ? (
                 <CourseItem key={`c${it.c.id}`} c={it.c} now={it.now} info={info(it.c)} />
               ) : (
-                <li key={`g${it.start.getTime()}`} className={`slot ${it.kind === 'free' ? 's-free' : 'k-class s-class edt-pause'}`}>
+                <li key={`g${it.start.getTime()}`} className={`slot ${it.kind === 'free' ? 's-free' : 'k-class s-pause edt-pause'}`}>
                   <span className="hours">
                     {fmtTime(it.start)}
                     <br />

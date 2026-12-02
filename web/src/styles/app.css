@@ -458,7 +458,10 @@ a {
 .s-shared { --s: var(--color-state-shared); --s-bg: var(--color-state-shared-bg); }
 .s-dnd { --s: var(--color-state-dnd); --s-bg: var(--color-state-dnd-bg); }
 .s-occupied { --s: var(--color-state-reported); --s-bg: var(--color-state-reported-bg); }
-.s-class { --s: var(--color-state-class); --s-bg: var(--color-state-class-bg); }
+/* salle prise (cours ou groupe « ne pas déranger ») : rouge ; ouverte à d'autres (partagée) : orange */
+.s-class { --s: var(--color-state-dnd); --s-bg: var(--color-state-dnd-bg); }
+/* pause dans un emploi du temps : neutre, ce n'est pas l'état d'une salle */
+.s-pause { --s: var(--color-state-class); --s-bg: var(--color-state-class-bg); }
 .pill {
   background: var(--s-bg);
   color: var(--s);
