@@ -116,7 +116,7 @@ export function Home() {
               {slot.mode === 'now' ? `Pendant ${durationLabel(slot.duration)}` : `${slot.from} → ${slot.to}`} <ChevronDown size={16} aria-hidden />
             </button>
           </div>
-          <BuildingChips value={building} onChange={setBuilding} />
+          <BuildingChips value={building} onChange={setBuilding} split />
         </div>
       )}
 
@@ -236,18 +236,38 @@ function ByBuilding({ rows, desktop, selected, label }: { rows: RowView[]; deskt
   )
 }
 
-export function BuildingChips({ value, onChange }: { value: string | null; onChange: (b: (typeof BUILDING_ORDER)[number] | null) => void }) {
+export function BuildingChips({
+  value,
+  onChange,
+  split = false,
+}: {
+  value: string | null
+  onChange: (b: (typeof BUILDING_ORDER)[number] | null) => void
+  /** « Tout » sur sa ligne, les bâtiments en dessous : tout tient dans la largeur du téléphone */
+  split?: boolean
+}) {
+  const all = (
+    <button className="chip" aria-pressed={value === null} onClick={() => onChange(null)}>
+      Tout
+    </button>
+  )
+  const buildings = BUILDING_ORDER.map((b) => (
+    <button key={b} className={`chip ${BUILDINGS[b].cls}`} aria-pressed={value === b} onClick={() => onChange(value === b ? null : b)}>
+      <span className="dot" style={{ background: 'var(--b)' }} aria-hidden />
+      {BUILDINGS[b].short}
+    </button>
+  ))
+  if (split)
+    return (
+      <div className="chips chips-split" role="group" aria-label="Bâtiment">
+        {all}
+        <div className="chips-row">{buildings}</div>
+      </div>
+    )
   return (
     <div className="chips" role="group" aria-label="Bâtiment">
-      <button className="chip" aria-pressed={value === null} onClick={() => onChange(null)}>
-        Tout
-      </button>
-      {BUILDING_ORDER.map((b) => (
-        <button key={b} className={`chip ${BUILDINGS[b].cls}`} aria-pressed={value === b} onClick={() => onChange(value === b ? null : b)}>
-          <span className="dot" style={{ background: 'var(--b)' }} aria-hidden />
-          {BUILDINGS[b].short}
-        </button>
-      ))}
+      {all}
+      {buildings}
     </div>
   )
 }
