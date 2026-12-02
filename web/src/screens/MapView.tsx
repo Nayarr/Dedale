@@ -200,6 +200,7 @@ export function MapView() {
         <li className="s-shared">Partagée</li>
         <li className="s-dnd">Pris</li>
         <li className="s-occupied">Signalée</li>
+        <li className="k-wc">WC</li>
       </ul>
 
       {!desktop && picked && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FLOOR_PLANS, planFloorOf, planTarget, roomName, shortCode } from '../src/lib/plan'
+import { FLOOR_PLANS, PLAN_FLOORS, planFloorOf, planTarget, roomKind, roomName, shortCode } from '../src/lib/plan'
 
 const ids = (f: 0 | 1 | 2) => FLOOR_PLANS[f].rooms.map((r) => r.roomId).filter(Boolean)
 
@@ -60,5 +60,21 @@ describe('plans du bâtiment Info / R&T', () => {
       const names = FLOOR_PLANS[f].rooms.map((r) => r.name ?? '')
       expect(names.join()).not.toMatch(/Gaine|Cage|désenfumage/)
     }
+  })
+})
+
+describe('roomKind', () => {
+  it('reconnaît les WC et les secrétariats', () => {
+    expect(roomKind('San.')).toBe('wc')
+    expect(roomKind('San. prof')).toBe('wc')
+    expect(roomKind('Secretariat Info')).toBe('secretariat')
+    expect(roomKind('Secrétariat RT')).toBe('secretariat')
+    expect(roomKind('Bureau')).toBeNull()
+    expect(roomKind(null)).toBeNull()
+  })
+  it('les plans ont des WC et deux secrétariats', () => {
+    const all = PLAN_FLOORS.flatMap((f) => FLOOR_PLANS[f].rooms)
+    expect(all.filter((r) => roomKind(r.name) === 'wc').length).toBeGreaterThan(10)
+    expect(all.filter((r) => roomKind(r.name) === 'secretariat')).toHaveLength(2)
   })
 })

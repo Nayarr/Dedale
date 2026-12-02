@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react'
-import { BIKE_SHELTER, COURTYARD, ENTRANCES, FOUNTAIN, ENVELOPES, OTHER_BUILDINGS, PLACEHOLDERS, STREET, envelopePath, roomName, shortCode, type FloorPlan, type PlanFloorId, type PlanRoom } from '../lib/plan'
+import { BIKE_SHELTER, COURTYARD, ENTRANCES, FOUNTAIN, ENVELOPES, OTHER_BUILDINGS, PLACEHOLDERS, STREET, envelopePath, roomKind, roomName, shortCode, type FloorPlan, type PlanFloorId, type PlanRoom } from '../lib/plan'
 import type { Room, RoomState } from '../lib/types'
 
 /*
@@ -264,10 +264,12 @@ export function FloorTiles({ plan, looks, rooms, selected, labels = true, skipTr
         )
       }
     } else {
-      const name = roomName(r.name)
+      // WC : en rose, sans texte (la légende les nomme) ; secrétariats : en violet
+      const kind = roomKind(r.name)
+      const name = kind === 'wc' ? null : roomName(r.name)
       tiles.push(
         shape(r, {
-          className: `pa-room ${r.tech ? 'is-tech' : 'is-other'}`,
+          className: `pa-room ${r.tech ? 'is-tech' : 'is-other'}${kind ? ` is-${kind}` : ''}`,
           role: r.tech ? undefined : 'button',
           tabIndex: r.tech ? undefined : 0,
           'aria-label': r.tech ? undefined : (name ?? 'Local'),
@@ -279,18 +281,15 @@ export function FloorTiles({ plan, looks, rooms, selected, labels = true, skipTr
         // taille normale, sinon un peu plus petit pour que les noms longs tiennent dans leur tuile
         let fs = 9 / REF
         let lines: string[] | null = null
-        // « WC profs » se réduit à « WC » quand la tuile est trop petite
-        const variants = name.startsWith('WC ') ? [name, 'WC'] : [name]
-        search: for (const v of variants)
-          for (const k of [1, 0.85, 0.72, 0.6]) {
-            const f = (9 / REF) * k
-            const l = th > f * 1.6 ? wrap(v, tw - 10, f) : null
-            if (l && l.length * f * 1.2 < th) {
-              fs = f
-              lines = l
-              break search
-            }
+        for (const k of [1, 0.85, 0.72, 0.6]) {
+          const f = (9 / REF) * k
+          const l = th > f * 1.6 ? wrap(name, tw - 10, f) : null
+          if (l && l.length * f * 1.2 < th) {
+            fs = f
+            lines = l
+            break
           }
+        }
         if (lines)
           texts.push(
             <text key={`t${r.key}`} x={x + w / 2} y={y + h / 2 - ((lines.length - 1) * fs * 1.2) / 2} className="pa-name" style={{ fontSize: fs }} transform={upright(x + w / 2, y + h / 2)}>
