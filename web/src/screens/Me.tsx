@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, Building2, CalendarDays, ChevronRight, Clock, Info, LogOut, Shield } from 'lucide-react'
+import { Bell, Building2, CalendarDays, ChevronRight, Clock, Info, LogOut, Shield, SunMoon } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, BUILDING_ORDER, initials } from '../lib/rooms'
 import { dayKey, fmtDay, fmtTime } from '../lib/time'
@@ -8,7 +8,7 @@ import type { BuildingId, Presence } from '../lib/types'
 import { askPermission, cancelAll, notificationsSupported } from '../lib/notify'
 import { useAuth } from '../state/auth'
 import { useFilters } from '../state/filters'
-import { useSettings } from '../state/settings'
+import { useSettings, type ThemePref } from '../state/settings'
 import { useSite } from '../state/site'
 import { usePromos } from '../state/edt'
 import { DEPARTMENTS, groupCode, promoLabel } from '../lib/edt'
@@ -93,6 +93,19 @@ export function Me() {
           Réglages
         </h2>
         <div className="list-card">
+          <div className="list-item theme-item">
+            <SunMoon size={20} aria-hidden />
+            <span className="grow" id="theme-label">
+              Apparence
+            </span>
+            <div className="segmented theme-seg" role="radiogroup" aria-labelledby="theme-label">
+              {THEMES.map(({ v, l }) => (
+                <button key={v} role="radio" aria-checked={settings.theme === v} aria-pressed={settings.theme === v} onClick={() => setSettings({ theme: v })}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="list-item">
             <Bell size={20} aria-hidden />
             <span className="grow">Notifications</span>
@@ -175,6 +188,12 @@ export function Me() {
     </main>
   )
 }
+
+const THEMES: { v: ThemePref; l: string }[] = [
+  { v: 'system', l: 'Auto' },
+  { v: 'light', l: 'Clair' },
+  { v: 'dark', l: 'Sombre' },
+]
 
 function dayLabel(d: string): string {
   const today = dayKey(new Date())

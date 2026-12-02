@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './state/auth'
 import { SiteProvider, useSite } from './state/site'
 import { FiltersProvider, durationLabel, useFilters } from './state/filters'
 import { useDesktop } from './state/hooks'
+import { useThemeSync } from './state/theme'
 import { TabBar, ToastProvider } from './components/ui'
 import { InstallSheet } from './components/InstallSheet'
 import { SlotSheet } from './components/SlotSheet'
@@ -24,6 +25,7 @@ import { initials } from './lib/rooms'
 import { fmtTime } from './lib/time'
 
 export function App() {
+  useThemeSync()
   return (
     <BrowserRouter>
       <ToastProvider>
