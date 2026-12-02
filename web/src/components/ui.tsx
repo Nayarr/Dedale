@@ -125,10 +125,13 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     ref.current?.focus()
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
+    const scroller = document.querySelector<HTMLElement>('.app-scroll')
     document.body.style.overflow = 'hidden'
+    if (scroller) scroller.style.overflow = 'hidden'
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      if (scroller) scroller.style.overflow = ''
       prev?.focus()
     }
   }, [open, onClose])

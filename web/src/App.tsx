@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom'
 import { CalendarDays, GraduationCap, List, Map, User } from 'lucide-react'
 import { Logo } from './components/Logo'
@@ -74,23 +74,36 @@ function Shell() {
   )
 }
 
+/*
+ * Téléphone : l'appli défile dans un conteneur fixe plein écran, pas dans la page. La page ne défile donc
+ * jamais : la barre d'adresse du navigateur ne se replie plus ni ne réapparaît d'un onglet à l'autre (pendant
+ * un chargement court, par exemple), et la barre d'onglets reste à la même hauteur partout.
+ */
 function MobileLayout() {
   const { pathname } = useLocation()
   const withTabs = !pathname.startsWith('/salle/') && pathname !== '/edt/formation'
+  const scroller = useRef<HTMLDivElement>(null)
+  // chaque écran s'ouvre en haut (la carte garde sa vue quand on choisit une salle)
+  const pageKey = pathname.startsWith('/carte') ? '/carte' : pathname
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo(0, 0)
+  }, [pageKey])
   return (
     <>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/salle/:id" element={<Room key={pathname} />} />
-        <Route path="/presence" element={<Presence />} />
-        <Route path="/carte/:id?" element={<MapView />} />
-        <Route path="/edt" element={<Edt />} />
-        <Route path="/edt/formation" element={<Formation />} />
-        <Route path="/profs" element={<Teachers />} />
-        <Route path="/profs/:name" element={<Teacher key={pathname} />} />
-        <Route path="/moi" element={<Me />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <div className="app-scroll" ref={scroller}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/salle/:id" element={<Room key={pathname} />} />
+          <Route path="/presence" element={<Presence />} />
+          <Route path="/carte/:id?" element={<MapView />} />
+          <Route path="/edt" element={<Edt />} />
+          <Route path="/edt/formation" element={<Formation />} />
+          <Route path="/profs" element={<Teachers />} />
+          <Route path="/profs/:name" element={<Teacher key={pathname} />} />
+          <Route path="/moi" element={<Me />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
       {withTabs && <TabBar />}
     </>
   )
