@@ -1586,6 +1586,61 @@ a {
   color: var(--color-text-primary);
   cursor: pointer;
 }
+/* « me localiser » : allumé (position) puis boussole (la carte tourne avec le téléphone) */
+.map-round.is-on,
+.map-round.is-follow {
+  color: var(--color-building-info);
+}
+.map-round.is-follow {
+  background: var(--color-building-info);
+  color: #fff;
+}
+.map-round.is-follow svg {
+  animation: locate-pop 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes locate-pop {
+  from {
+    transform: scale(0.6) rotate(-40deg);
+  }
+}
+/* ma position : point bleu, cercle de précision du GPS, cône de la direction du téléphone */
+.me-marker {
+  pointer-events: none;
+}
+.me-dot {
+  fill: var(--color-building-info);
+  stroke: #fff;
+  stroke-width: 3;
+}
+.me-ring {
+  fill: none;
+}
+.me-pulse {
+  fill: var(--color-building-info);
+  opacity: 0.35;
+  transform-origin: 0 0;
+  animation: me-pulse 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+@keyframes me-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.me-cone {
+  transition: transform 0.12s linear;
+}
+.me-acc {
+  fill: color-mix(in srgb, var(--color-building-info) 14%, transparent);
+  stroke: color-mix(in srgb, var(--color-building-info) 45%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
 .map-legend {
   position: absolute;
   z-index: 3;
