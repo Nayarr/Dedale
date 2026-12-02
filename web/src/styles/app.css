@@ -379,6 +379,25 @@ a {
 .chips::-webkit-scrollbar {
   display: none;
 }
+/* accueil sur téléphone : « Tout » seul, les bâtiments sur la ligne suivante, qui se partagent la largeur */
+.chips.chips-split {
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.chips-row .chip {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0 12px;
+}
 .chip,
 .option,
 .onb-choice,
