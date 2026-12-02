@@ -238,6 +238,9 @@ a {
 
 /* ---------- Mise en page ---------- */
 .screen {
+  /* largeur explicite : dans la grille de .page, les marges auto empêchent l'étirement et l'écran
+     prendrait la largeur de son contenu le plus large (rangée de filtres qui défile) */
+  width: 100%;
   min-height: 100%;
   padding: calc(var(--safe-top) + 12px) 0 calc(var(--tabbar-space) + var(--safe-bottom));
   max-width: 560px;
