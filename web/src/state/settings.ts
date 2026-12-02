@@ -7,10 +7,14 @@ export interface Settings {
   defaultBuilding: BuildingId | null
   installDismissed: boolean
   followedTeachers: string[]
+  /** apparence : celle de l'appareil (par défaut), claire ou sombre */
+  theme: ThemePref
 }
 
+export type ThemePref = 'system' | 'light' | 'dark'
+
 const KEY = 'sr:settings'
-const DEFAULTS: Settings = { notifications: false, classReminder: true, defaultBuilding: null, installDismissed: false, followedTeachers: [] }
+const DEFAULTS: Settings = { notifications: false, classReminder: true, defaultBuilding: null, installDismissed: false, followedTeachers: [], theme: 'system' }
 const listeners = new Set<() => void>()
 
 function read(): Settings {

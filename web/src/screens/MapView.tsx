@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowUpRight, Layers, MapPin, Search, X } from 'lucide-react'
+import { ArrowUpRight, Compass, Layers, LocateFixed, MapPin, Search, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { ENTRANCES, FLOOR_PLANS, INFO_RT_BOX, PLACEHOLDERS, PLAN_FLOORS, STREET, planFloorOf, planTarget, shortCode, type PlanFloorId, type PlanRoom } from '../lib/plan'
 import { BUILDINGS, floorLong, initials, rowFromStatus } from '../lib/rooms'
@@ -14,7 +14,11 @@ import { EntranceGaps, FloorTiles, Pill, RoomPin, SiteArt, Slab } from '../compo
 import { Map3D } from './Map3D'
 import { MapCompass } from '../components/MapCompass'
 import { useMapGestures } from '../state/mapGestures'
-import { angleDiff, panBy, project, svgMatrix, type MapCam } from '../lib/mapCamera'
+import { angleDiff, camAt, panBy, project, svgMatrix, type MapCam } from '../lib/mapCamera'
+import { askCompass, useMyLocation, type MyFix } from '../state/locate'
+import { useMapFollow, type LocMode } from '../state/mapFollow'
+import { MeAccuracy, MeMarker, screenHeading } from '../components/MeMarker'
+import { distanceToSite } from '../lib/geo'
 
 type View = '2d' | '3d'
 export const FLOOR_LABEL: Record<PlanFloorId, string> = { 0: 'RDC', 1: '1er', 2: '2e' }
@@ -45,6 +49,44 @@ export function MapView() {
   const [recenter, setRecenter] = useState(0)
   // 3D : bâtiment fermé (vue d'ensemble) ou ouvert sur un étage
   const [open3d, setOpen3d] = useState(false)
+  // « me localiser » (téléphone) : éteint, position affichée, ou boussole (la carte tourne avec le téléphone)
+  const [locMode, setLocMode] = useState<LocMode>('off')
+  const [locateTick, setLocateTick] = useState(0)
+  const { fix, heading, error: locError } = useMyLocation(locMode !== 'off')
+  const me = fix?.onSite ? fix : null
+  const warned = useRef(false)
+  useEffect(() => {
+    if (locMode === 'off') {
+      warned.current = false
+      return
+    }
+    if (locError) {
+      toast(locError === 'denied' ? 'Localisation refusée : autorise-la dans les réglages du navigateur pour te voir sur la carte.' : 'Position introuvable pour le moment.')
+      setLocMode('off')
+      return
+    }
+    if (fix && !fix.onSite && !warned.current) {
+      warned.current = true
+      const km = distanceToSite(fix.x, fix.y) / 1000
+      toast(`Tu es à ${km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)} km du site : ta position s'affichera une fois sur place.`)
+      setRecenter((n) => n + 1)
+    }
+  }, [locMode, locError, fix, toast])
+
+  function onLocate() {
+    if (locMode === 'off') {
+      // iOS : l'accès à la boussole se demande pendant l'appui, avant tout le reste
+      void askCompass()
+      setLocMode('on')
+      setLocateTick((n) => n + 1)
+    } else if (locMode === 'on') {
+      if (heading != null) setLocMode('follow')
+      setLocateTick((n) => n + 1)
+    } else setLocMode('on')
+  }
+  // toucher la carte en mode boussole revient au simple affichage de la position
+  const onInteract = () => setLocMode((m) => (m === 'follow' ? 'on' : m))
+  const loc = { me, heading, mode: locMode, locateTick, onInteract }
 
   useEffect(() => {
     if (slot.mode !== 'later' || !online) return setFree(null)
@@ -103,7 +145,7 @@ export function MapView() {
   return (
     <main className={`map-screen ${desktop ? 'is-desktop' : 'is-mobile'}`}>
       {view === '2d' ? (
-        <Map2D floor={floor} info={info} rooms={roomsById} selected={target} onRoom={openRoom} onSoon={soon} freeOf={freeOf} recenter={recenter} desktop={desktop} />
+        <Map2D floor={floor} info={info} rooms={roomsById} selected={target} onRoom={openRoom} onSoon={soon} freeOf={freeOf} recenter={recenter} desktop={desktop} loc={loc} />
       ) : (
         <Map3D
           floor={floor}
@@ -118,6 +160,7 @@ export function MapView() {
           freeOn={freeOn}
           recenter={recenter}
           desktop={desktop}
+          loc={loc}
         />
       )}
 
@@ -136,9 +179,20 @@ export function MapView() {
       <div className="map-side">
         {view === '2d' && <FloorPicker floor={floor} setFloor={setFloor} freeOn={freeOn} icon />}
         {view === '3d' && open3d && <FloorPicker floor={floor} setFloor={setFloor} freeOn={freeOn} lime />}
-        <button className="map-round" onClick={() => setRecenter((n) => n + 1)} aria-label="Recentrer la carte sur le bâtiment">
-          <MapPin size={20} />
-        </button>
+        {desktop ? (
+          <button className="map-round" onClick={() => setRecenter((n) => n + 1)} aria-label="Recentrer la carte sur le bâtiment">
+            <MapPin size={20} />
+          </button>
+        ) : (
+          <button
+            className={`map-round is-locate is-${locMode}`}
+            onClick={onLocate}
+            aria-pressed={locMode !== 'off'}
+            aria-label={locMode === 'off' ? 'Me localiser' : locMode === 'on' ? 'Suivre la direction du téléphone' : 'Arrêter de suivre la direction du téléphone'}
+          >
+            {locMode === 'follow' ? <Compass size={22} /> : <LocateFixed size={21} />}
+          </button>
+        )}
       </div>
 
       <ul className="map-legend" aria-label="Légende">
@@ -272,9 +326,19 @@ interface Map2DProps {
   freeOf: (f: PlanFloorId, b: BuildingId) => number
   recenter: number
   desktop: boolean
+  loc: MapLoc
 }
 
-function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter, desktop }: Map2DProps) {
+/** ma position sur la carte (téléphone), transmise aux vues 2D et 3D */
+export interface MapLoc {
+  me: MyFix | null
+  heading: number | null
+  mode: LocMode
+  locateTick: number
+  onInteract: () => void
+}
+
+function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter, desktop, loc }: Map2DProps) {
   const ref = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 }) // mesurée par le ResizeObserver
   // caméra commune avec la 3D (sans écrasement) : échelle, translation et rotation (0 = nord du plan)
@@ -308,13 +372,35 @@ function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter,
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  // Cadrage des concepts au premier affichage, sur une salle choisie ou sur « recentrer ». Ailleurs, comme
-  // sur Google Maps, la carte reste où on l'a mise : changer d'étage ou de taille d'écran (barre d'adresse
-  // du téléphone qui apparaît) garde le centre de l'écran au même endroit.
+  // gestes comme Google Maps (déplacer, pincer, tourner à deux doigts, molette, double clic, clic droit)
+  const gestures = useMapGestures({ ref, sq: 1, setCam, limits: () => ({ min: 0.04, max: 2.5 }), onInteract: loc.onInteract })
+
+  /**
+   * Aller sur une salle sans tout remettre à zéro : on garde la rotation, et le zoom s'il est déjà assez
+   * proche ; la salle vient au même endroit de l'écran que dans le cadrage des concepts (au-dessus de la fiche
+   * sur téléphone).
+   */
+  const focus = (w: number, h: number, sel: string): MapCam | null => {
+    const r = FLOOR_PLANS[floor].rooms.find((x) => x.roomId === sel)
+    if (!r) return null
+    const cx = r.b[0] + r.b[2] / 2
+    const cy = r.b[1] + r.b[3] / 2
+    const fr = frame(w, h, sel)
+    const [X, Y] = desktop ? project(fr, 1, cx, cy) : [w / 2, h * 0.36]
+    return camAt(1, cx, cy, X, Y, Math.min(Math.max(cam.s, fr.s), 1.2), cam.a)
+  }
+  // Cadrage des concepts au premier affichage ; vol jusqu'à une salle choisie ou sur « recentrer ». Ailleurs,
+  // comme sur Google Maps, la carte reste où on l'a mise : changer d'étage ou de taille d'écran garde le
+  // centre de l'écran au même endroit.
   const shown = useRef<{ w: number; h: number } | null>(null)
+  const lastRecenter = useRef(recenter)
   useEffect(() => {
     if (!shown.current) return
-    setCam(frame(size.w, size.h, selected))
+    const again = lastRecenter.current !== recenter
+    lastRecenter.current = recenter
+    // fermer la fiche d'une salle ne déplace pas la carte
+    const to = again ? frame(size.w, size.h, null) : selected ? focus(size.w, size.h, selected) : null
+    if (to) gestures.flyTo(cam, to)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, recenter])
   useEffect(() => {
@@ -326,8 +412,7 @@ function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.w, size.h])
 
-  // gestes comme Google Maps (déplacer, pincer, tourner à deux doigts, molette, double clic, clic droit)
-  const gestures = useMapGestures({ ref, sq: 1, setCam, limits: () => ({ min: 0.04, max: 2.5 }) })
+  useMapFollow({ sq: 1, cam, setCam, size, me: loc.me, heading: loc.heading, mode: loc.mode, locateTick: loc.locateTick, flyTo: gestures.flyTo, flying: gestures.flying, minScale: 0.45 })
 
   const plan = FLOOR_PLANS[floor]
   const upp = 1 / cam.s
@@ -375,6 +460,7 @@ function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter,
           <Slab floor={floor} />
           <EntranceGaps floor={floor} gap={9 * upp} />
           <FloorTiles plan={plan} looks={info} rooms={rooms} selected={selected} onRoom={onRoom} dragged={gestures.dragged} textAngle={-deg} />
+          {loc.me && <MeAccuracy x={loc.me.x} y={loc.me.y} r={loc.me.acc} />}
         </g>
         {/* étiquettes à l'écran : toujours droites, comme sur Google Maps */}
         <Pill x={rtX} y={rtY} cls="b-rt" text={`R&T · ${freeOf(floor, 'RT')} libre${freeOf(floor, 'RT') > 1 ? 's' : ''}`} />
@@ -393,6 +479,11 @@ function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter,
           (() => {
             const [px, py] = at(sel.b[0] + sel.b[2] / 2, sel.b[1] + sel.b[3] / 2)
             return <RoomPin x={px} y={py - 6} />
+          })()}
+        {loc.me &&
+          (() => {
+            const [mx, my] = at(loc.me.x, loc.me.y)
+            return <MeMarker x={mx} y={my} angle={loc.heading != null ? screenHeading(cam, 1, loc.me.x, loc.me.y, loc.heading) : null} />
           })()}
       </svg>
     </div>
