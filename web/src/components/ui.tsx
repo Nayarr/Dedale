@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AlertCircle, CalendarDays, CircleCheck, GraduationCap, List, Map, User, WifiOff, X } from 'lucide-react'
 import type { RoomState } from '../lib/types'
 import { BUILDINGS, initials, placeShort, type RowView, type Segment } from '../lib/rooms'
@@ -117,8 +117,29 @@ export function Avatars({ names, max = 2, extra = 0 }: { names: string[]; max?: 
   )
 }
 
+/** Feuille du bas (fenêtre centrée sur PC) : monte à l'ouverture, redescend à la fermeture. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  // reste affichée le temps de l'animation de sortie
+  const [shown, setShown] = useState(open)
+  const [closing, setClosing] = useState(false)
+  const last = useRef<ReactNode>(children)
+  if (open) last.current = children
+  useEffect(() => {
+    if (open) {
+      setShown(true)
+      setClosing(false)
+      return
+    }
+    if (!shown) return
+    setClosing(true)
+    const t = setTimeout(() => {
+      setShown(false)
+      setClosing(false)
+    }, 220)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
@@ -135,11 +156,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       prev?.focus()
     }
   }, [open, onClose])
-  if (!open) return null
+  if (!open && !shown) return null
   return createPortal(
     <>
-      <div className="scrim" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}>
+      <div className={`scrim ${closing ? 'is-closing' : ''}`} onClick={onClose} />
+      <div className={`sheet ${closing ? 'is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}>
         <div className="grabber" aria-hidden />
         <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
           <h2 className="t-h2">{title}</h2>
@@ -147,27 +168,51 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             <X size={20} />
           </button>
         </div>
-        {children}
+        {open ? children : last.current}
       </div>
     </>,
     document.body,
   )
 }
 
+const TABS = [
+  { to: '/', label: 'Salles', Icon: List, end: true },
+  { to: '/carte', label: 'Carte', Icon: Map, end: false },
+  { to: '/edt', label: 'EDT', Icon: CalendarDays, end: false },
+  { to: '/profs', label: 'Profs', Icon: GraduationCap, end: false },
+  { to: '/moi', label: 'Moi', Icon: User, end: false },
+]
+// mesures de la barre (px) : marge intérieure, écart entre onglets, onglet replié et ouvert, icône, écart icône-texte
+const TB = { pad: 6, gap: 4, padIn: 14, padOn: 18, icon: 22, iconGap: 6 }
+
+/**
+ * Barre d'onglets flottante. La pastille citron glisse d'un onglet à l'autre pendant que le libellé du nouvel
+ * onglet se déplie : sa position est calculée (largeur des libellés mesurée une fois), pas lue pendant
+ * l'animation, pour que pastille et onglets bougent ensemble.
+ */
 export function TabBar() {
-  const tabs = [
-    { to: '/', label: 'Salles', Icon: List, end: true },
-    { to: '/carte', label: 'Carte', Icon: Map, end: false },
-    { to: '/edt', label: 'EDT', Icon: CalendarDays, end: false },
-    { to: '/profs', label: 'Profs', Icon: GraduationCap, end: false },
-    { to: '/moi', label: 'Moi', Icon: User, end: false },
-  ]
+  const { pathname } = useLocation()
+  const active = TABS.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)))
+  const labels = useRef<(HTMLSpanElement | null)[]>([])
+  const [lw, setLw] = useState<number[] | null>(null)
+  useLayoutEffect(() => {
+    const measure = () => setLw(labels.current.map((el) => Math.ceil(el?.scrollWidth ?? 0)))
+    measure()
+    // la police arrive parfois après le premier affichage : on remesure
+    document.fonts?.ready.then(measure).catch(() => {})
+  }, [])
+  const width = (i: number) => (i === active ? TB.padOn * 2 + TB.icon + TB.iconGap + (lw?.[i] ?? 0) : TB.padIn * 2 + TB.icon)
+  let left = TB.pad
+  for (let i = 0; i < Math.max(0, active); i++) left += width(i) + TB.gap
   return (
-    <nav className="tabbar" aria-label="Navigation principale">
-      {tabs.map(({ to, label, Icon, end }) => (
+    <nav className={`tabbar ${lw ? 'is-ready' : ''}`} aria-label="Navigation principale">
+      <span className="tabbar-pill" aria-hidden style={{ transform: `translateX(${left}px)`, width: width(active), opacity: active < 0 ? 0 : 1 }} />
+      {TABS.map(({ to, label, Icon, end }, i) => (
         <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')} aria-label={label}>
           <Icon size={22} aria-hidden />
-          <span className="label">{label}</span>
+          <span className="label" ref={(el) => void (labels.current[i] = el)} style={i === active && lw ? { maxWidth: lw[i] } : undefined}>
+            {label}
+          </span>
         </NavLink>
       ))}
     </nav>
@@ -180,17 +225,22 @@ export const buildingClass = (b: keyof typeof BUILDINGS) => BUILDINGS[b].cls
 const ToastCtx = createContext<(msg: string) => void>(() => {})
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const show = useCallback((m: string) => {
     setMsg(m)
+    setLeaving(false)
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setMsg(null), 3500)
+    timer.current = setTimeout(() => {
+      setLeaving(true)
+      timer.current = setTimeout(() => setMsg(null), 200)
+    }, 3500)
   }, [])
   return (
     <ToastCtx.Provider value={show}>
       {children}
       {msg && (
-        <div className="toast" role="status">
+        <div className={`toast ${leaving ? 'is-leaving' : ''}`} role="status" key={msg}>
           {msg}
         </div>
       )}
