@@ -8,7 +8,7 @@ import { pushRecent, readRecents, useGroups, usePromos } from '../state/edt'
 import { api, errorMessage } from '../lib/api'
 import { DEPARTMENTS, DEPT_ORDER, concerns, daySegments, groupCode, parseModule, promoLabel, sessionTag, sortPromos, type GroupOption } from '../lib/edt'
 import { BUILDINGS, floorShort } from '../lib/rooms'
-import { TZ, addMin, atParis, dayKey, fmtDuration, fmtLongDay, fmtTime } from '../lib/time'
+import { TZ, addMin, atParis, dayKey, fmtDuration, fmtLongDay, fmtSynced, fmtTime } from '../lib/time'
 import { dayTitle, mondayOf } from '../lib/teachers'
 import type { PromoClass, Promo } from '../lib/types'
 import { Banner, Sheet } from '../components/ui'
@@ -57,7 +57,7 @@ export function Edt() {
   const [monday, setMonday] = useState(() => startMonday(now))
   const [day, setDay] = useState<string | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
-  const [week, setWeek] = useState<{ key: string; classes: PromoClass[] } | null>(null)
+  const [week, setWeek] = useState<{ key: string; classes: PromoClass[]; syncedAt: string | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [span, setSpan] = useState<{ first: string; last: string } | null>(null)
   const groups = useGroups(target?.promo ?? null)
@@ -71,11 +71,10 @@ export function Edt() {
     if (!target) return
     let alive = true
     const from = atParis(monday, '00:00')
-    api
-      .promoClasses(target.promo, from, addMin(from, 7 * 24 * 60))
-      .then((classes) => {
+    Promise.all([api.promoClasses(target.promo, from, addMin(from, 7 * 24 * 60)), api.weekSyncedAt(target.promo, monday).catch(() => null)])
+      .then(([classes, syncedAt]) => {
         if (!alive) return
-        setWeek({ key: weekKey, classes })
+        setWeek({ key: weekKey, classes, syncedAt })
         setError(null)
       })
       .catch((e) => alive && setError(errorMessage(e)))
@@ -187,7 +186,10 @@ export function Edt() {
 
   const weekNav = (
     <div className="row edt-weeknav">
-      <span className="t-strong grow">Semaine du {monthFmt.format(noon(monday))}</span>
+      <span className="grow stack">
+        <span className="t-strong">Semaine du {monthFmt.format(noon(monday))}</span>
+        {loaded && week!.syncedAt && <span className="t-caption">{fmtSynced(week!.syncedAt, now)}</span>}
+      </span>
       <button className="icon-btn day-nav-arrow" aria-label="Semaine précédente" disabled={!canPrev} onClick={() => goWeek(-1)}>
         <ChevronLeft size={20} aria-hidden />
       </button>

@@ -64,6 +64,7 @@ async function main() {
             if (db) {
               const { error } = await db.rpc("ingest_week", { p_promo_id: promo.id, p_week_start: week.monday, p_items: items });
               if (error) throw error;
+              await must(db.from("week_syncs").upsert({ promo_id: promo.id, week_start: week.monday, synced_at: new Date().toISOString() }));
             } else {
               dryOut[`${dep}/${promo.id} ${promo.name} S${week.week}`] = items;
             }

@@ -2,10 +2,14 @@ name: Scrape Formadep
 
 on:
   schedule:
-    # heures UTC (Paris = UTC+1 en hiver) : avant les cours, le midi et le soir en semaine,
+    # heures UTC (Paris = UTC+1 en hiver, UTC+2 en été)
+    # récupération complète (3 semaines) : avant les cours, le midi et le soir en semaine,
     # + dimanche soir pour la semaine qui arrive
     - cron: "15 5,11,17 * * 1-5"
     - cron: "0 18 * * 0"
+    # semaine en cours seulement, toutes les heures pendant les cours (7h-19h à Paris en hiver) :
+    # salles changées, cours annulés ou ajoutés dans la journée
+    - cron: "5 6-10,12-16,18 * * 1-5"
   workflow_dispatch:
     inputs:
       weeks_ahead:
@@ -33,4 +37,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SCRAPE_WEEKS_AHEAD: ${{ inputs.weeks_ahead || '3' }}
+          SCRAPE_WEEKS_AHEAD: ${{ inputs.weeks_ahead || (github.event.schedule == '5 6-10,12-16,18 * * 1-5' && '1') || '3' }}

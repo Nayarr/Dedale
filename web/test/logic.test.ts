@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atParis, ceilTo, dayKey, fmtDuration, fmtTime, nextSchoolDays, reservableDays } from '../src/lib/time'
+import { atParis, ceilTo, dayKey, fmtDuration, fmtSynced, fmtTime, nextSchoolDays, reservableDays } from '../src/lib/time'
 import { buildDayPlan, endOptions, initials, nextFreeGap, rowFromStatus, sortRows } from '../src/lib/rooms'
 import type { ClassRow, LivePresence, RoomStatus } from '../src/lib/types'
 
@@ -159,5 +159,14 @@ describe('reservableDays', () => {
   })
   it('dimanche soir à Paris reste dimanche', () => {
     expect(reservableDays(new Date('2026-12-06T22:30:00Z'))).toEqual(['2026-12-06'])
+  })
+})
+describe('fraîcheur des données', () => {
+  const now = atParis('2026-12-03', '10:00')
+  it('dit depuis quand', () => {
+    expect(fmtSynced(atParis('2026-12-03', '09:48'), now)).toBe('Mis à jour il y a 12 min')
+    expect(fmtSynced(atParis('2026-12-03', '07:05'), now)).toBe('Mis à jour à 07:05')
+    expect(fmtSynced(atParis('2026-12-02', '18:15'), now)).toBe('Mis à jour hier à 18:15')
+    expect(fmtSynced(atParis('2026-11-30', '18:15'), now)).toMatch(/^Mis à jour le lun\. 30 nov\.$/i)
   })
 })

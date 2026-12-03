@@ -74,6 +74,16 @@ export function fmtAgo(d: D, now: D = new Date()): string {
   return `il y a ${fmtDuration(m * MIN)}`
 }
 
+/** Fraîcheur d'une donnée : « Mis à jour il y a 12 min », « … à 09:15 », « … hier à 18:15 », « … le lun. 1 déc. » */
+export function fmtSynced(d: D, now: D = new Date()): string {
+  const at = toDate(d)
+  const m = Math.round((toDate(now).getTime() - at.getTime()) / MIN)
+  if (m < 60) return `Mis à jour ${fmtAgo(at, now)}`
+  if (dayKey(at) === dayKey(now)) return `Mis à jour à ${fmtTime(at)}`
+  if (dayKey(at) === dayKey(addMin(now, -24 * 60))) return `Mis à jour hier à ${fmtTime(at)}`
+  return `Mis à jour le ${fmtDay(at)}`
+}
+
 /**
  * Jours où l'on peut réserver : d'aujourd'hui au dimanche de la semaine en cours (règle de la base,
  * presence_max_weeks_ahead = 0), sans le samedi ni le dimanche sauf si c'est aujourd'hui.
