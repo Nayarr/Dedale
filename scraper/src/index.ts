@@ -6,6 +6,7 @@
  *   SCRAPE_DEPS        départements à récupérer (défaut : site de Vitry = 2,14,31,32)
  *   SCRAPE_WEEKS_AHEAD nombre de semaines publiées à partir de la semaine courante (défaut 3)
  *   SCRAPE_FROM        date de référence 'YYYY-MM-DD' au lieu d'aujourd'hui (tests, rattrapage)
+ *   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT  notifications push des changements de cours (facultatif)
  *
  * Usage : npm run scrape [-- --dry-run]
  */
@@ -13,6 +14,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Formadep } from "./formadep.js";
 import { parseWeek, type ClassItem } from "./parse.js";
 import { weeksToScrape } from "./weeks.js";
+import { sendPendingPushes } from "./push.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const DEPS = (process.env.SCRAPE_DEPS ?? "2,14,31,32").split(",").map(Number);
@@ -81,7 +83,18 @@ async function main() {
     }
   }
 
-  const summary = { ...stats, unmapped: [...stats.unmapped].sort() };
+  // notifications des changements de cours détectés pendant la récupération
+  let push: Awaited<ReturnType<typeof sendPendingPushes>> | null = null;
+  if (db) {
+    try {
+      push = await sendPendingPushes(db);
+    } catch (e) {
+      stats.errors.push(`notifications: ${(e as Error).message}`);
+      console.error(stats.errors.at(-1));
+    }
+  }
+
+  const summary = { ...stats, unmapped: [...stats.unmapped].sort(), push };
   console.error(JSON.stringify(summary, null, 1));
   if (DRY_RUN) console.log(JSON.stringify(dryOut, null, 1));
 

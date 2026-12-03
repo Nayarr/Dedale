@@ -39,13 +39,13 @@ export function parcoursOf(module: string): string | null {
 export function parseModule(module: string): ParsedModule {
   const parts = module.split('-')
   if (parts.length < 2) return { td: null, tp: null, course: module.trim() }
-  const td = parts[0].trim()
+  const td = parts[0]!.trim()
   // séance sans groupe (cours mutualisé « R5A09-VirtAv », « SAE5.01 ») : le premier segment est le code du cours
   if (!td || td.length > 16 || isCourseCode(td)) return { td: null, tp: null, course: module.trim().replace(/-/g, ' ').replace(/\s+/g, ' ') }
   let rest = parts.slice(1)
   let tp: string | null = null
-  if (rest.length >= 2 && isTpOf(rest[0], td)) {
-    tp = rest[0].trim()
+  if (rest.length >= 2 && isTpOf(rest[0]!, td)) {
+    tp = rest[0]!.trim()
     rest = rest.slice(1)
   }
   const course = rest
@@ -77,7 +77,7 @@ export function groupsOf(modules: { module: string; n: number }[]): GroupOption[
     map.set(p.td, g)
   }
   const tds = [...map.keys()].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))
-  const prefix = tds.length > 1 ? tds.reduce((acc, t) => acc.slice(0, commonPrefix(acc, t)), tds[0]) : ''
+  const prefix = tds.length > 1 ? tds.reduce((acc, t) => acc.slice(0, commonPrefix(acc, t)), tds[0]!) : ''
   const short = (t: string) => {
     const rest = t.slice(prefix.length).trim()
     return prefix && rest.length >= 1 && rest.length <= 2 ? rest : t

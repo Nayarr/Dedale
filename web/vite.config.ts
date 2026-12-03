@@ -27,6 +27,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        // notifications push des changements de cours
+        importScripts: ['push-sw.js'],
       },
     }),
   ],
