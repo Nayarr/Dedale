@@ -43,7 +43,7 @@ export function Room() {
       <main className="screen pad stack gap-16">
         <BackLink />
         <h1 className="t-title">Salle introuvable</h1>
-        <Link to="/" className="btn btn-primary">
+        <Link to="/salles" className="btn btn-primary">
           Voir les salles libres
         </Link>
       </main>
@@ -143,7 +143,7 @@ export function Room() {
         )}
         {(state === 'dnd' || state === 'occupied') && (
           <>
-            <Link to="/" className="btn btn-secondary block">
+            <Link to="/salles" className="btn btn-secondary block">
               Voir d'autres salles libres
             </Link>
             {state === 'dnd' && (
@@ -163,7 +163,7 @@ export function Room() {
             <button className="btn btn-secondary block" onClick={() => void remind(status.class_ends_at!)}>
               <BellRing size={18} aria-hidden /> Me prévenir à {fmtTime(status.class_ends_at!)}
             </button>
-            <Link to="/" className="btn btn-text">
+            <Link to="/salles" className="btn btn-text">
               Voir les salles libres maintenant
             </Link>
           </>
@@ -194,7 +194,7 @@ function BackLink() {
   const navigate = useNavigate()
   return (
     <div>
-      <button className="back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>
+      <button className="back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/salles'))}>
         <ChevronLeft size={22} aria-hidden /> Salles
       </button>
     </div>
