@@ -28,7 +28,7 @@ export function Presence() {
           Aucune présence en cours. Choisis une salle libre et touche « J'y vais », ou réserve un créneau plus tard dans la semaine depuis la fiche d'une salle.
         </div>
         <UpcomingReservations items={myReservations} />
-        <Link to="/" className="btn btn-primary block">
+        <Link to="/salles" className="btn btn-primary block">
           Voir les salles libres
         </Link>
       </main>
