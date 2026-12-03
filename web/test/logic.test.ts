@@ -58,7 +58,7 @@ describe('planning du jour', () => {
       'class 08:00-09:30',
       'free 09:30-14:00 *',
       'class 14:00-15:30',
-      'free 15:30-19:00',
+      'free 15:30-19:30',
     ])
     expect(plan[0].label).toBe('R1.01 Dev · FI1A')
   })
@@ -74,7 +74,7 @@ describe('planning du jour', () => {
       'free 08:00-10:00',
       'dnd 10:00-11:00',
       'class 11:00-12:30',
-      'free 12:30-19:00',
+      'free 12:30-19:30',
     ])
     expect(plan[1].label).toBe('Groupe de 4 · SAE')
   })
@@ -91,7 +91,7 @@ describe('planning du jour', () => {
 
   it('trouve le prochain créneau libre de 30 min', () => {
     const gap = nextFreeGap(DAY, [cls(1, '14:00', '15:30'), cls(2, '15:45', '17:15')], at('14:00'), 30)
-    expect(gap && `${fmtTime(gap.start)}-${fmtTime(gap.end)}`).toBe('17:15-19:00')
+    expect(gap && `${fmtTime(gap.start)}-${fmtTime(gap.end)}`).toBe('17:15-19:30')
   })
 })
 
