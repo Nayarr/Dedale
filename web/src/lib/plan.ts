@@ -186,12 +186,11 @@ export const INFO_RT_CENTER: [number, number] = [INFO_RT_BOX[0] + INFO_RT_BOX[2]
 
 /*
  * Abords, relevés sur la vue satellite (Google Maps) puis ramenés au repère du plan :
- *  - vue proche (cour, Chimie, rue) : la façade du bâtiment fait 630 px pour 2556 unités ;
- *  - vue large (GEA) : 170 px pour 2556 unités.
+ *  - vue proche (cour, Chimie, rue) : la façade du bâtiment fait 630 px pour 2556 unités.
+ * GEA vient d'OpenStreetMap (voir GEA_PTS).
  */
 type Pt = [number, number]
 const near = ([x, y]: Pt): Pt => [Math.round(50 + (x - 75) * 4.06), Math.round(706 + (y - 210) * 4.06)]
-const far = ([x, y]: Pt): Pt => [Math.round(50 + (x - 545) * 15), Math.round(706 + (y - 50) * 15)]
 const poly = (pts: Pt[]) => 'M' + pts.map((p) => p.join(' ')).join(' L') + ' Z'
 const line = (pts: Pt[]) => 'M' + pts.map((p) => p.join(' ')).join(' L')
 /**
@@ -220,9 +219,8 @@ const rect = (a: Pt, b: Pt) => poly([a, [b[0], a[1]], b, [a[0], b[1]]])
 export interface Placeholder {
   id: 'CHIMIE' | 'GEA'
   label: string
-  /** contour (polygone) ou tracé (bâtiment en longueur, dessiné en trait épais de largeur `width`) */
+  /** contour (polygone) */
   d: string
-  width?: number
   /** points du contour ou du tracé, pour la 3D */
   pts: Pt[]
   /** où écrire le nom */
@@ -230,12 +228,30 @@ export interface Placeholder {
 }
 
 const CHIMIE_PTS: Pt[] = [[208, 410], [500, 410], [500, 560], [410, 560], [410, 700], [320, 760], [215, 700], [215, 560], [208, 560]].map((p) => near(p as Pt))
-const GEA_PTS: Pt[] = [[10, 255], [90, 215], [160, 195], [240, 190], [320, 160]].map((p) => far(p as Pt))
+/**
+ * Bâtiment GEA : contour du bâtiment OpenStreetMap « Pavillon B » (way 139560266, docs/plans/vitry-osm-raw.json)
+ * passé dans le repère du plan avec geoToPlan, puis réduit à la partie GEA (le pavillon d'angle à l'ouest, l'aile
+ * le long de l'allée et ses quatre ailes vers le sud) ; le reste du pavillon n'est pas à l'IUT.
+ * Position réelle, comme le reste du plan : elle sert à la localisation et servira aux itinéraires.
+ */
+const GEA_PTS: Pt[] = [
+  [-7374, 2622], [-7403, 2684], [-7342, 2711], [-7546, 3205], [-7519, 3217], [-7534, 3251], [-7484, 3350],
+  [-7398, 3389], [-7304, 3354], [-7286, 3313], [-7256, 3327], [-7044, 2838], [-6985, 2865], [-6955, 2799],
+  [-6714, 2904], [-6750, 2987], [-6715, 3003], [-6947, 3559], [-6774, 3628], [-6532, 3081], [-6402, 3141],
+  [-6407, 3150], [-6393, 3182], [-6334, 3210], [-6307, 3198], [-6301, 3182], [-6164, 3242], [-6399, 3798],
+  [-6220, 3867], [-5978, 3318], [-5840, 3380], [-5847, 3394], [-5837, 3421], [-5778, 3446], [-5747, 3419],
+  [-5604, 3481], [-5839, 4041], [-5792, 4062], [-5788, 4053], [-5662, 4108], [-5420, 3559], [-5285, 3619],
+  [-5294, 3637], [-5283, 3660], [-5214, 3690], [-5188, 3660], [-5049, 3720], [-5282, 4278], [-5235, 4299],
+  [-5232, 4292], [-5106, 4347], [-4864, 3798], [-4792, 3830], [-4715, 3678], [-5359, 3400], [-5320, 3313],
+  [-5271, 3334], [-5196, 3164], [-5246, 3143], [-5240, 3129], [-5426, 3051], [-5432, 3065], [-5477, 3044],
+  [-5553, 3217], [-5501, 3240], [-5539, 3325], [-6923, 2723], [-6891, 2647], [-6865, 2659], [-6768, 2440],
+  [-7239, 2236], [-7336, 2456], [-7307, 2470], [-7339, 2541], [-7390, 2519], [-7429, 2597]
+]
 
 /** Bâtiments dont les plans ne sont pas encore relevés. */
 export const PLACEHOLDERS: Placeholder[] = [
   { id: 'CHIMIE', label: 'Chimie', d: poly(CHIMIE_PTS), pts: CHIMIE_PTS, at: near([355, 485]) },
-  { id: 'GEA', label: 'GEA', d: band(GEA_PTS, 375), pts: GEA_PTS, at: far([175, 150]) },
+  { id: 'GEA', label: 'GEA', d: poly(GEA_PTS), pts: GEA_PTS, at: [-6150, 3150] },
 ]
 
 /** Octogone régulier (sommets à 22,5° + k·45°) de rayon `r`, en pixels de la vue satellite. */
