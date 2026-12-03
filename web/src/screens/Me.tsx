@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, Building2, CalendarDays, ChevronRight, Clock, Info, LogOut, Shield, SunMoon } from 'lucide-react'
+import { Bell, BellRing, Building2, CalendarDays, ChevronRight, Clock, Info, LogOut, Shield, SunMoon } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, BUILDING_ORDER, initials } from '../lib/rooms'
 import { dayKey, fmtDay, fmtTime } from '../lib/time'
 import type { BuildingId, Presence } from '../lib/types'
 import { askPermission, cancelAll, notificationsSupported } from '../lib/notify'
+import { isSubscribed, pushSupported, subscribe, unsubscribe } from '../lib/push'
 import { useAuth } from '../state/auth'
 import { useFilters } from '../state/filters'
 import { useSettings, type ThemePref } from '../state/settings'
@@ -36,13 +37,44 @@ export function Me() {
     ? [`BUT ${DEPARTMENTS[promo.department_id]?.short ?? ''}`.trim(), promoLabel(promo.name).label, groupCode(profile.group_td, profile.group_tp)].join(' · ')
     : null
 
+  // abonnement push de cet appareil aux changements de cours (null : pas encore lu)
+  const [changes, setChanges] = useState<boolean | null>(null)
+  const [changesBusy, setChangesBusy] = useState(false)
+  useEffect(() => {
+    isSubscribed().then(setChanges).catch(() => setChanges(false))
+  }, [])
+
   async function toggleNotifications(on: boolean) {
     if (on && !(await askPermission())) {
       toast(notificationsSupported() ? 'Notifications refusées dans les réglages du navigateur.' : "Ton navigateur ne gère pas les notifications. Installe l'appli sur l'écran d'accueil.")
       return
     }
-    if (!on) cancelAll('')
+    if (!on) {
+      cancelAll('')
+      if (changes) void unsubscribe().then(() => setChanges(false))
+    }
     setSettings({ notifications: on })
+  }
+
+  async function toggleChanges(on: boolean) {
+    setChangesBusy(true)
+    try {
+      if (on) {
+        if (!(await subscribe())) {
+          toast("Disponible dans l'appli installée sur l'écran d'accueil.")
+          return
+        }
+        setChanges(true)
+        toast('Tu seras prévenu si un de tes cours change.')
+      } else {
+        await unsubscribe()
+        setChanges(false)
+      }
+    } catch {
+      toast("Impossible d'activer les notifications pour le moment.")
+    } finally {
+      setChangesBusy(false)
+    }
   }
 
   return (
@@ -123,6 +155,24 @@ export function Me() {
               onChange={(e) => setSettings({ classReminder: e.target.checked })}
             />
           </label>
+          {pushSupported() && (
+            <label className="list-item">
+              <BellRing size={20} aria-hidden />
+              <span className="grow">
+                Me prévenir si un cours change
+                <br />
+                <span className="t-caption">{profile?.group_td ? 'Salle, horaire, annulation, même appli fermée' : 'Choisis ta formation pour en profiter'}</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                disabled={!settings.notifications || !profile?.group_td || changes === null || changesBusy}
+                checked={!!changes}
+                onChange={(e) => void toggleChanges(e.target.checked)}
+              />
+            </label>
+          )}
           <label className="list-item">
             <Building2 size={20} aria-hidden />
             <span className="grow">Bâtiment par défaut</span>

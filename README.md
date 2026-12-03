@@ -115,6 +115,15 @@ Les groupes ne sont pas une donnée à part dans Formadep : ils sont au début d
 l'intitulé de chaque séance (`FI1A-FI1A2-R1.05-SQL` = groupe FI1A, demi-groupe
 FI1A2 ; `FA3A` = alternance, 3e année, groupe A). Voir `web/src/lib/edt.ts`.
 
+**Notifications de changement.** Dans Moi, « Me prévenir si un cours change »
+abonne l'appareil (Web Push, même appli fermée ; sur iPhone, appli installée sur
+l'écran d'accueil). À chaque récupération, `ingest_week` compare la semaine avant /
+après (même id de séance Formadep) et note dans `class_changes` les séances à venir
+qui changent de salle, d'horaire, sont annulées, retirées ou ajoutées. Le scraper
+envoie ensuite une notification aux étudiants du groupe concerné (une seule par
+appareil s'il y a plusieurs changements). Première récupération d'une semaine ou
+page vide : rien n'est signalé, pour éviter les rafales.
+
 ### Carte
 
 Plans réels du bâtiment Info / R&T (RDC, 1er, 2e), en 2D ou en 3D isométrique :
@@ -271,6 +280,8 @@ affiché « Alice E. ») et une promo de test, puis suppriment tout.
 | `SCRAPE_DEPS` | `2,14,31,32` | Départements Formadep à lire |
 | `SCRAPE_WEEKS_AHEAD` | `3` | Nombre de semaines à venir |
 | `SCRAPE_FROM` | aujourd'hui | Date de référence, ex. `2026-10-05` pour rejouer une semaine passée |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | aucune | Clés des notifications push (`npx web-push generate-vapid-keys`). Sans elles, pas d'envoi |
+| `VAPID_SUBJECT` | aucune | Contact de l'expéditeur des notifications, `mailto:…` |
 
 `npm run docker:scrape` les reprend si elles sont définies dans le terminal.
 
@@ -384,8 +395,8 @@ Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
 | Où | Variables | Pour |
 |---|---|---|
 | `.env.prod` (copie de `.env.prod.example`, non versionné) | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | scripts `npm run prod:*` lancés depuis le PC |
-| `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement) | build de l'appli |
-| GitHub > Settings > Secrets and variables > Actions (**repository** secrets et variables, pas d'environnement) | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ; variable `SCHEDULED_JOBS=true` (et `HEALTH_SCHOOL_PERIOD` seulement pour forcer, voir [Health check](#health-check)) | scraping et health check planifiés |
+| `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement), `VITE_VAPID_PUBLIC_KEY` | build de l'appli |
+| GitHub > Settings > Secrets and variables > Actions (**repository** secrets et variables, pas d'environnement) | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` ; variables `SCHEDULED_JOBS=true`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` (et `HEALTH_SCHOOL_PERIOD` seulement pour forcer, voir [Health check](#health-check)) | scraping, notifications et health check planifiés |
 
 1. Créer le projet (région européenne : Paris eu-west-3 ou Irlande eu-west-1), remplir `.env.prod`.
 2. `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
