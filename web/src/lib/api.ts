@@ -49,6 +49,14 @@ export const api = {
     return a[0] && b[0] ? { first: dayKey(a[0].starts_at), last: dayKey(b[0].starts_at) } : null
   },
 
+  /** Dernière récupération de la semaine (lundi 'YYYY-MM-DD') d'une promo sur Formadep, null si jamais. */
+  weekSyncedAt: async (promoId: number, monday: string): Promise<string | null> => {
+    const rows = await run<{ synced_at: string }[]>(
+      supabase.from('week_syncs').select('synced_at').eq('promo_id', promoId).eq('week_start', monday).limit(1),
+    )
+    return rows[0]?.synced_at ?? null
+  },
+
   /** Séances d'une journée (toutes salles, ou une seule). */
   /** Cours d'un jour, éventuellement limités à une salle ou à une famille de salles (006, 006 bis, 006 / 006 bis). */
   dayClasses: async (day: string, roomId?: string | string[]) => {

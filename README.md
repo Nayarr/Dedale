@@ -152,7 +152,8 @@ s'installe sur iPhone et Android comme une appli native (PWA).
                                 │ service role
 ┌───────────────────────────────┴────────────────────────────────────┐
 │  scraper/   Node · TypeScript      Formadep360 → table classes      │
-│  lancé par GitHub Actions : 3 fois par jour en semaine + dimanche   │
+│  GitHub Actions : semaine en cours toutes les heures (7h-19h),      │
+│  3 semaines 3 fois par jour en semaine + dimanche soir              │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -452,7 +453,8 @@ Si au contraire les cours ont lieu et qu'il n'y a aucune séance, le scraping es
 run du workflow *Scrape Formadep*.
 
 **Les données d'un prof ou d'une salle ne correspondent pas à Formadep**
-La base n'est à jour qu'au dernier scraping (3 fois par jour en semaine). Relancer le workflow *Scrape
+La base n'est à jour qu'au dernier scraping (toutes les heures en journée pour la semaine en cours,
+3 fois par jour pour les semaines suivantes ; l'emploi du temps affiche « Mis à jour il y a … »). Relancer le workflow *Scrape
 Formadep* depuis l'onglet Actions, ou `npm run prod:scrape`.
 
 **Le temps réel ne répond plus après un `db:reset`**
