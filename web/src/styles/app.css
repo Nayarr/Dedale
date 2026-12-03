@@ -2511,6 +2511,23 @@ a.mini:hover {
   animation-duration: 0.32s;
 }
 
+/* bouton « Actualiser » de l'emploi du temps pendant l'actualisation */
+.icon-btn.is-spinning svg {
+  animation: spin 1s linear infinite;
+}
+.icon-btn.is-spinning:disabled {
+  opacity: 1;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn.is-spinning svg {
+    animation-duration: 3s;
+  }
+}
 /* ---------- Accueil (hub) ---------- */
 .hub-head {
   display: flex;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarDays, ChevronLeft, ChevronRight, Search, Undo2, X } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, RotateCw, Search, Undo2, X } from 'lucide-react'
 import { useAuth } from '../state/auth'
 import { useSite } from '../state/site'
 import { useDesktop, useNow } from '../state/hooks'
@@ -11,7 +11,7 @@ import { BUILDINGS, floorShort } from '../lib/rooms'
 import { TZ, addMin, atParis, dayKey, fmtDuration, fmtLongDay, fmtSynced, fmtTime } from '../lib/time'
 import { dayTitle, mondayOf } from '../lib/teachers'
 import type { PromoClass, Promo } from '../lib/types'
-import { Banner, Sheet } from '../components/ui'
+import { Banner, Sheet, useToast } from '../components/ui'
 
 interface Target {
   promo: number
@@ -61,6 +61,10 @@ export function Edt() {
   const [error, setError] = useState<string | null>(null)
   const [span, setSpan] = useState<{ first: string; last: string } | null>(null)
   const groups = useGroups(target?.promo ?? null)
+  const toast = useToast()
+  // actualisation demandée : la semaine concernée et la date de récupération à dépasser
+  const [refresh, setRefresh] = useState<{ key: string; before: string | null } | null>(null)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     api.classesSpan().then(setSpan).catch(() => {})
@@ -82,7 +86,52 @@ export function Edt() {
       alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weekKey])
+  }, [weekKey, reload])
+
+  // attente de l'actualisation : la date de récupération de la semaine change quand le scraper a fini
+  useEffect(() => {
+    if (!refresh || !target) return
+    const [promo, week] = refresh.key.split('|')
+    const started = Date.now()
+    const timer = setInterval(() => {
+      api
+        .weekScrapedAt(Number(promo), week!)
+        .then((at) => {
+          if (at && at !== refresh.before) {
+            setRefresh(null)
+            setReload((n) => n + 1)
+            toast('Emploi du temps à jour')
+          } else if (Date.now() - started > 4 * 60_000) {
+            setRefresh(null)
+            toast("Formadep n'a pas répondu à temps, réessaie plus tard.")
+          }
+        })
+        .catch(() => {})
+    }, 10_000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refresh])
+
+  async function askRefresh() {
+    if (!target || refresh) return
+    const key = weekKey
+    try {
+      const before = await api.weekScrapedAt(target.promo, monday)
+      setRefresh({ key, before })
+      const r = await api.refreshWeek(target.promo, monday)
+      if (r.status === 'recent' && before && r.requested_at && new Date(before) >= new Date(r.requested_at)) {
+        // la dernière actualisation (moins de 5 min) est déjà arrivée
+        setRefresh(null)
+        toast("Déjà à jour : actualisé il y a moins de 5 minutes.")
+        return
+      }
+      toast(r.status === 'recent' ? 'Actualisation déjà en cours, encore un instant.' : 'Actualisation lancée, environ une minute.')
+    } catch (e) {
+      setRefresh(null)
+      toast(errorMessage(e))
+    }
+  }
+  const refreshing = refresh?.key === weekKey
 
   const loaded = week?.key === weekKey
   const classes = useMemo(
@@ -190,6 +239,15 @@ export function Edt() {
         <span className="t-strong">Semaine du {monthFmt.format(noon(monday))}</span>
         {loaded && week!.syncedAt && <span className="t-caption">{fmtSynced(week!.syncedAt, now)}</span>}
       </span>
+      <button
+        className={`icon-btn day-nav-arrow ${refreshing ? 'is-spinning' : ''}`}
+        aria-label={refreshing ? 'Actualisation en cours' : 'Actualiser depuis Formadep'}
+        title="Actualiser depuis Formadep"
+        disabled={!!refresh}
+        onClick={() => void askRefresh()}
+      >
+        <RotateCw size={18} aria-hidden />
+      </button>
       <button className="icon-btn day-nav-arrow" aria-label="Semaine précédente" disabled={!canPrev} onClick={() => goWeek(-1)}>
         <ChevronLeft size={20} aria-hidden />
       </button>

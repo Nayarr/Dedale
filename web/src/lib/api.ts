@@ -57,6 +57,25 @@ export const api = {
     return rows[0]?.synced_at ?? null
   },
 
+  /** Dernière récupération Formadep des séances d'une semaine (lundi 'YYYY-MM-DD') d'une promo, null si aucune séance. */
+  weekScrapedAt: (promoId: number, monday: string) =>
+    run<string | null>(supabase.rpc('week_scraped_at', { p_promo_id: promoId, p_week_start: monday })),
+
+  /**
+   * Bouton « Actualiser » : relance la récupération de la semaine sur Formadep (environ une minute).
+   * « recent » : une actualisation a déjà été demandée il y a moins de 5 minutes, elle arrive.
+   */
+  refreshWeek: async (promoId: number, monday: string): Promise<{ status: 'started' | 'recent'; requested_at?: string | null }> => {
+    const { data, error } = await supabase.functions.invoke<{ status?: 'started' | 'recent'; requested_at?: string | null; error?: string }>('refresh-week', {
+      body: { promo_id: promoId, week_start: monday },
+    })
+    if (error) {
+      const body = await (error as { context?: Response }).context?.json?.().catch(() => null)
+      throw new Error(body?.error ?? errorMessage(error))
+    }
+    return { status: data?.status ?? 'started', requested_at: data?.requested_at }
+  },
+
   /** Séances d'une journée (toutes salles, ou une seule). */
   /** Cours d'un jour, éventuellement limités à une salle ou à une famille de salles (006, 006 bis, 006 / 006 bis). */
   dayClasses: async (day: string, roomId?: string | string[]) => {
