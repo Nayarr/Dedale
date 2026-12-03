@@ -4,6 +4,7 @@
 -- - Départ après la fermeture : ramené à la fermeture (comme pour un cours qui commence).
 -- - Prolongation sur place : pas au-delà de la fermeture.
 -- Les horaires sont dans app_config (iut_opening / iut_closing) pour pouvoir les changer sans migration.
+-- Sans ces deux clés, aucune limite d'horaire (iut_hours renvoie null, ignoré par least()).
 
 insert into public.app_config (key, value) values
   ('iut_opening', '"08:00"'),
