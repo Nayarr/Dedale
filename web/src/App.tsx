@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom'
-import { CalendarDays, GraduationCap, List, Map, User } from 'lucide-react'
+import { CalendarDays, GraduationCap, House, List, Map, User } from 'lucide-react'
 import { Logo } from './components/Logo'
 import { AuthProvider, useAuth } from './state/auth'
 import { SiteProvider, useSite } from './state/site'
@@ -12,6 +12,7 @@ import { InstallSheet } from './components/InstallSheet'
 import { SlotSheet } from './components/SlotSheet'
 import { Login } from './screens/Login'
 import { Home, BuildingChips } from './screens/Home'
+import { Accueil } from './screens/Accueil'
 import { Room } from './screens/Room'
 import { Presence } from './screens/Presence'
 import { Me } from './screens/Me'
@@ -96,7 +97,8 @@ function MobileLayout() {
       <div className="app-scroll" ref={scroller}>
         <div key={pageKey} className={`page ${dir ? `page-in dir-${dir}` : ''}`}>
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Accueil />} />
+            <Route path="/salles" element={<Home />} />
             <Route path="/salle/:id" element={<Room key={pathname} />} />
             <Route path="/presence" element={<Presence />} />
             <Route path="/carte/:id?" element={<MapView />} />
@@ -115,10 +117,12 @@ function MobileLayout() {
 }
 
 /** ordre des onglets (pour glisser vers la gauche ou la droite) et profondeur (fiche = on avance) */
-const TAB_ORDER = ['/', '/carte', '/edt', '/profs', '/moi']
+const TAB_ORDER = ['/', '/salles', '/carte', '/edt', '/profs', '/moi']
 function pagePlace(path: string): [number, number] {
   const seg = path.split('/').filter(Boolean)
-  if (seg[0] === 'salle' || seg[0] === 'presence') return [0, 1]
+  // fiche d'une salle sous « Salles », présence sous l'accueil
+  if (seg[0] === 'salle') return [1, 1]
+  if (seg[0] === 'presence') return [0, 1]
   const tab = TAB_ORDER.indexOf(seg[0] ? `/${seg[0]}` : '/')
   return [Math.max(0, tab), seg[0] === 'carte' ? 0 : Math.max(0, seg.length - 1)]
 }
@@ -149,7 +153,8 @@ function DesktopLayout() {
       <Sidebar />
       <div className={`desktop-main ${pathname.startsWith('/carte') ? 'is-map' : ''}`}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Accueil />} />
+          <Route path="/salles" element={<Home />} />
           <Route path="/salle/:id" element={<Home />} />
           <Route path="/presence" element={<Presence />} />
           {/* une seule route : la carte garde sa vue (2D/3D, zoom) quand on choisit une salle */}
@@ -181,7 +186,8 @@ function Sidebar() {
   const { slot, setSlot, building, setBuilding, floor, setFloor } = useFilters()
   const [sheet, setSheet] = useState(false)
   const nav = [
-    { to: '/', label: 'Salles', Icon: List, end: true },
+    { to: '/', label: 'Accueil', Icon: House, end: true },
+    { to: '/salles', label: 'Salles', Icon: List, end: false },
     { to: '/carte', label: 'Carte', Icon: Map, end: false },
     { to: '/edt', label: 'Emploi du temps', Icon: CalendarDays, end: false },
     { to: '/profs', label: 'Profs', Icon: GraduationCap, end: false },
@@ -189,7 +195,8 @@ function Sidebar() {
   ]
   const { pathname } = useLocation()
   // les filtres de salles n'ont pas de sens sur les écrans des profs
-  const roomFilters = !pathname.startsWith('/profs') && !pathname.startsWith('/edt')
+  // ni sur l'accueil, qui a ses propres widgets
+  const roomFilters = !pathname.startsWith('/profs') && !pathname.startsWith('/edt') && pathname !== '/'
   return (
     <aside className="sidebar">
       <div className="row gap-12">
@@ -204,7 +211,7 @@ function Sidebar() {
       </div>
       <nav className="stack gap-4" aria-label="Navigation principale">
         {nav.map(({ to, label, Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive || (to === '/' && pathname.startsWith('/salle/')) ? 'active' : '')}>
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive || (to === '/salles' && pathname.startsWith('/salle/')) ? 'active' : '')}>
             <Icon size={20} aria-hidden /> {label}
           </NavLink>
         ))}

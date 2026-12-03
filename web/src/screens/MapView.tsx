@@ -13,6 +13,7 @@ import { StatusPill, useToast } from '../components/ui'
 import { EntranceGaps, FloorTiles, Pill, RoomPin, SiteArt, Slab } from '../components/PlanArt'
 import { Map3D } from './Map3D'
 import { MapCompass } from '../components/MapCompass'
+import { OffMapArrow, arrowInsets, arrowSpot } from '../components/OffMapArrow'
 import { useMapGestures } from '../state/mapGestures'
 import { angleDiff, camAt, panBy, project, svgMatrix, type MapCam } from '../lib/mapCamera'
 import { askCompass, useMyLocation, type MyFix } from '../state/locate'
@@ -432,6 +433,8 @@ function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter,
   const [infoX, infoY] = wingPill(2060)
   const [chX, chY] = at(chimie.at[0], chimie.at[1] + 40)
   const [geaX, geaY] = at(gea.at[0], gea.at[1])
+  // GEA est à ~400 m : hors de l'écran, une flèche au bord pointe vers lui
+  const geaSpot = size.w ? arrowSpot(geaX, geaY, size.w, size.h, arrowInsets(desktop)) : null
 
   return (
     <div className="map-canvas">
@@ -487,6 +490,7 @@ function Map2D({ floor, info, rooms, selected, onRoom, onSoon, freeOf, recenter,
             return <MeMarker x={mx} y={my} angle={loc.heading != null ? screenHeading(cam, 1, loc.me.x, loc.me.y, loc.heading) : null} />
           })()}
       </svg>
+      {geaSpot && <OffMapArrow spot={geaSpot} label="GEA" cls="b-gea" onClick={() => gestures.flyTo(cam, camAt(1, gea.at[0], gea.at[1], size.w / 2, size.h / 2, Math.min(cam.s, (size.w * 0.8) / 3000), cam.a))} />}
     </div>
   )
 }
