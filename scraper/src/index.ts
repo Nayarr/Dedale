@@ -7,6 +7,7 @@
  *   SCRAPE_WEEKS_AHEAD nombre de semaines publiées à partir de la semaine courante (défaut 3)
  *   SCRAPE_FROM        date de référence 'YYYY-MM-DD' au lieu d'aujourd'hui (tests, rattrapage)
  *   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT  notifications push des changements de cours (facultatif)
+ *   SCRAPE_PROMOS      ids de promos à récupérer seulement (bouton « Actualiser » : une promo, une semaine)
  *
  * Usage : npm run scrape [-- --dry-run]
  */
@@ -17,9 +18,10 @@ import { weeksToScrape } from "./weeks.js";
 import { sendPendingPushes } from "./push.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
-const DEPS = (process.env.SCRAPE_DEPS ?? "2,14,31,32").split(",").map(Number);
+const DEPS = (process.env.SCRAPE_DEPS || "2,14,31,32").split(",").map(Number);
 const WEEKS_AHEAD = Number(process.env.SCRAPE_WEEKS_AHEAD ?? 3);
-const REF_DATE = process.env.SCRAPE_FROM ?? new Date().toISOString().slice(0, 10);
+const REF_DATE = process.env.SCRAPE_FROM || new Date().toISOString().slice(0, 10);
+const ONLY_PROMOS = process.env.SCRAPE_PROMOS ? new Set(process.env.SCRAPE_PROMOS.split(",").map(Number)) : null;
 
 const DEPARTMENT_NAMES: Record<number, string> = {
   2: "Chimie",
@@ -53,6 +55,7 @@ async function main() {
         await must(db.from("promos").upsert(promos.map((p) => ({ id: p.id, department_id: dep, name: p.name, updated_at: new Date().toISOString() }))));
       }
       for (const promo of promos) {
+        if (ONLY_PROMOS && !ONLY_PROMOS.has(promo.id)) continue;
         try {
           const page = await client.promoPage(promo.id);
           const weeks = weeksToScrape(page.weeks, REF_DATE, WEEKS_AHEAD);
@@ -98,7 +101,8 @@ async function main() {
   console.error(JSON.stringify(summary, null, 1));
   if (DRY_RUN) console.log(JSON.stringify(dryOut, null, 1));
 
-  const failed = stats.classes === 0 || stats.errors.length > 0;
+  // une actualisation d'une promo peut tomber sur une semaine sans cours (vacances) : pas une panne
+  const failed = (stats.classes === 0 && !ONLY_PROMOS) || stats.errors.length > 0;
   if (db && runId !== null) {
     await must(db.from("scrape_runs").update({
       finished_at: new Date().toISOString(),

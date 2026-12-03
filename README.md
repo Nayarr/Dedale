@@ -124,6 +124,13 @@ envoie ensuite une notification aux étudiants du groupe concerné (une seule pa
 appareil s'il y a plusieurs changements). Première récupération d'une semaine ou
 page vide : rien n'est signalé, pour éviter les rafales.
 
+**Actualiser.** Le bouton ⟳ à côté de la semaine relance la récupération de
+cette seule semaine sur Formadep : la fonction `refresh-week` (Supabase Edge
+Function) lance le workflow *Scrape Formadep* pour la promo et la semaine, et
+l'appli recharge la semaine dès qu'elle est à jour (environ une minute). Au plus
+une actualisation par promo et par semaine toutes les 5 minutes, quel que soit le
+nombre d'étudiants qui appuient.
+
 ### Carte
 
 Plans réels du bâtiment Info / R&T (RDC, 1er, 2e), en 2D ou en 3D isométrique :
@@ -396,10 +403,12 @@ Les valeurs viennent du Dashboard Supabase > Project Settings. Trois endroits :
 |---|---|---|
 | `.env.prod` (copie de `.env.prod.example`, non versionné) | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | scripts `npm run prod:*` lancés depuis le PC |
 | `web/.env.production.local` (copie de `web/.env.production.example`) ou l'hébergeur du front | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé publique uniquement), `VITE_VAPID_PUBLIC_KEY` | build de l'appli |
+| Secrets des Edge Functions (`supabase secrets set --env-file …`) | `GITHUB_TOKEN` (jeton fin, droit *Actions : lecture et écriture* sur ce dépôt seulement), `GITHUB_REPO` (`propriétaire/dépôt`) ; `GITHUB_REF` si autre que `main` | bouton « Actualiser » de l'emploi du temps |
 | GitHub > Settings > Secrets and variables > Actions (**repository** secrets et variables, pas d'environnement) | secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` ; variables `SCHEDULED_JOBS=true`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` (et `HEALTH_SCHOOL_PERIOD` seulement pour forcer, voir [Health check](#health-check)) | scraping, notifications et health check planifiés |
 
 1. Créer le projet (région européenne : Paris eu-west-3 ou Irlande eu-west-1), remplir `.env.prod`.
 2. `npm run prod:seed` (migrations + bâtiments et salles). Ensuite, à chaque nouvelle migration : `npm run prod:push`.
+   Fonction du bouton « Actualiser » : `supabase functions deploy refresh-week --project-ref <ref>`.
    Avec `SUPABASE_DB_POOLER_HOST` rempli (bouton « Connect » du Dashboard > Session pooler), ces scripts passent par l'URL de la base : pas besoin de `supabase login` ni de `prod:link`. Sans lui : `npm run prod:link` d'abord.
    La migration `20261129000000_api_grants.sql` accorde explicitement les droits aux rôles de l'API (la RLS reste la barrière).
    Ordre : Vercel déploie `main` dès la fusion. Une migration qui **ajoute** ce que le nouveau front lit (colonnes, fonctions)
