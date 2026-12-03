@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { AlertCircle, CalendarDays, CircleCheck, GraduationCap, List, Map, User, WifiOff, X } from 'lucide-react'
+import { AlertCircle, CalendarDays, CircleCheck, GraduationCap, House, List, Map, User, WifiOff, X } from 'lucide-react'
 import type { RoomState } from '../lib/types'
 import { BUILDINGS, initials, placeShort, type RowView, type Segment } from '../lib/rooms'
 import { fmtTime } from '../lib/time'
@@ -176,14 +176,15 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 }
 
 const TABS = [
-  { to: '/', label: 'Salles', Icon: List, end: true },
+  { to: '/', label: 'Accueil', Icon: House, end: true },
+  { to: '/salles', label: 'Salles', Icon: List, end: false },
   { to: '/carte', label: 'Carte', Icon: Map, end: false },
   { to: '/edt', label: 'EDT', Icon: CalendarDays, end: false },
   { to: '/profs', label: 'Profs', Icon: GraduationCap, end: false },
   { to: '/moi', label: 'Moi', Icon: User, end: false },
 ]
 // mesures de la barre (px) : marge intérieure, écart entre onglets, onglet replié et ouvert, icône, écart icône-texte
-const TB = { pad: 6, gap: 4, padIn: 14, padOn: 18, icon: 22, iconGap: 6 }
+const TB = { pad: 6, gap: 2, padIn: 10, padOn: 14, icon: 22, iconGap: 6 }
 
 /**
  * Barre d'onglets flottante. La pastille citron glisse d'un onglet à l'autre pendant que le libellé du nouvel
@@ -192,7 +193,9 @@ const TB = { pad: 6, gap: 4, padIn: 14, padOn: 18, icon: 22, iconGap: 6 }
  */
 export function TabBar() {
   const { pathname } = useLocation()
-  const active = TABS.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)))
+  // une salle est rangée sous « Salles », la présence sous l'accueil
+  const parent = /^\/salle\//.test(pathname) ? 1 : pathname === '/presence' ? 0 : -1
+  const active = parent >= 0 ? parent : TABS.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)))
   const labels = useRef<(HTMLSpanElement | null)[]>([])
   const [lw, setLw] = useState<number[] | null>(null)
   useLayoutEffect(() => {
@@ -208,7 +211,7 @@ export function TabBar() {
     <nav className={`tabbar ${lw ? 'is-ready' : ''}`} aria-label="Navigation principale">
       <span className="tabbar-pill" aria-hidden style={{ transform: `translateX(${left}px)`, width: width(active), opacity: active < 0 ? 0 : 1 }} />
       {TABS.map(({ to, label, Icon, end }, i) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')} aria-label={label}>
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive || i === parent ? 'active' : '')} aria-label={label}>
           <Icon size={22} aria-hidden />
           <span className="label" ref={(el) => void (labels.current[i] = el)} style={i === active && lw ? { maxWidth: lw[i] } : undefined}>
             {label}

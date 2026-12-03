@@ -4,6 +4,7 @@ import { BIKE_SHELTER, ENTRANCES, FLOOR_PLANS, INFO_RT_CENTER, PLACEHOLDERS, env
 import type { Room } from '../lib/types'
 import { AccessIcon, BikeIcon, EntranceGaps, FloorTiles, Pill, RoomPin, SiteArt, Slab, tileShape } from '../components/PlanArt'
 import type { MapLoc, RoomInfo } from './MapView'
+import { OffMapArrow, arrowInsets, arrowSpot } from '../components/OffMapArrow'
 import { useMapGestures } from '../state/mapGestures'
 import { angleDiff, camAt, panBy } from '../lib/mapCamera'
 import { useMapFollow } from '../state/mapFollow'
@@ -52,7 +53,7 @@ interface Cam {
   a: number
 }
 
-export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onSoon, freeOn, recenter, loc }: Props) {
+export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onSoon, freeOn, recenter, desktop, loc }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 }) // mesurée par le ResizeObserver
   const [cam, setCam] = useState<Cam>({ s: 0.25, tx: 0, ty: 0, a: ANGLE0 })
@@ -179,6 +180,25 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
       </g>
     )
   })()
+  /** GEA, en volume « plan à venir », à sa vraie place (~400 m à l'ouest) */
+  const gea = PLACEHOLDERS.find((p) => p.id === 'GEA')!
+  const geaVolume = (
+    <g className="iso-soon" role="button" tabIndex={0} aria-label="Bâtiment GEA : plan à venir" onClick={() => !dragged() && onSoon('GEA')} onKeyDown={(e) => e.key === 'Enter' && onSoon('GEA')}>
+      {stack(gea.d, H_CHIMIE, 'iso-side-gea', -H_CHIMIE)}
+      <g transform={`translate(0 ${-H_CHIMIE})`}>
+        <g transform={M}>
+          <path d={gea.d} className="pa-soon b-gea" />
+        </g>
+      </g>
+    </g>
+  )
+  const [geaX, geaY] = iso(gea.at[0], gea.at[1])
+  const geaPill = (
+    <g role="button" className="pa-pill-btn" onClick={() => !dragged() && onSoon('GEA')}>
+      <Pill x={geaX} y={geaY - H_CHIMIE} cls="b-gea" text="GEA · plan à venir" />
+    </g>
+  )
+  const geaSpot = size.w ? arrowSpot(geaX, geaY - H_CHIMIE, size.w, size.h, arrowInsets(desktop)) : null
   // ordre de dessin selon l'angle de vue : Chimie devant ou derrière l'étage ouvert
   const chimieInFront = iso(chimie.at[0], chimie.at[1])[1] > iso(INFO_RT_CENTER[0], INFO_RT_CENTER[1])[1]
 
@@ -200,6 +220,8 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
           return <BikeIcon cx={x} cy={y} size={Math.max(9, BIKE_SHELTER.size * cam.s * 0.55)} />
         })()}
 
+        {geaVolume}
+        {geaPill}
         {!open ? (
           <>
             {chimieVolume}
@@ -313,9 +335,6 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
               </button>
             )
           })()}
-          <button className="map-chip b-gea iso-gea" onClick={() => onSoon('GEA')}>
-            ← GEA · plus à l'ouest, plan à venir
-          </button>
         </>
       ) : (
         <div className="map-chips">
@@ -327,6 +346,7 @@ export function Map3D({ floor, open, setOpen, info, rooms, selected, onRoom, onS
           </span>
         </div>
       )}
+      {geaSpot && <OffMapArrow spot={geaSpot} label="GEA" cls="b-gea" onClick={() => gestures.flyTo(cam, camAt(SQ, gea.at[0], gea.at[1], size.w / 2, size.h / 2, cam.s, cam.a))} />}
     </div>
   )
 }
