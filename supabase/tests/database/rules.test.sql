@@ -3,6 +3,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(46);
 
+-- Ces tests réservent « maintenant » : sans horaires d'ouverture (annulé par le rollback),
+-- ils passent à toute heure. Les horaires sont testés dans horaires.test.sql.
+delete from app_config where key in ('iut_opening', 'iut_closing');
+
 -- ---------------------------------------------------------------------------
 -- Comptes
 -- ---------------------------------------------------------------------------

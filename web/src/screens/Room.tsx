@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BellRing, CalendarPlus, ChevronLeft, Minus, Plus, Users, VolumeX } from 'lucide-react'
 import { api } from '../lib/api'
-import { BREAK_MIN, BUILDINGS, buildDayPlan, endOptions, floorLong, STATE_LABEL } from '../lib/rooms'
+import { BREAK_MIN, BUILDINGS, buildDayPlan, CLOSING, endOptions, floorLong, OPENING, STATE_LABEL } from '../lib/rooms'
 import { MIN, addMin, atParis, dayKey, fmtAgo, fmtDay, fmtTime, reservableDays } from '../lib/time'
 import type { ClassRow, LivePresence, PresenceMode, RoomState, RoomStatus } from '../lib/types'
 import { askPermission, schedule } from '../lib/notify'
@@ -255,9 +255,6 @@ function Group({ presences }: { presences: LivePresence[] }) {
   )
 }
 
-/** Heure de fermeture du site : on ne réserve pas au-delà. */
-const CLOSING = '20:00'
-
 /** Fin proposée par défaut : 1 h 30, sans dépasser le prochain cours. */
 function defaultEnd(now: Date, freeUntil: string | null): Date {
   const opts = endOptions(now, 120, freeUntil ? new Date(freeUntil) : null)
@@ -352,6 +349,7 @@ function GoSheet(props: {
   const nextDnd = presences.filter((p) => p.mode === 'dnd' && new Date(p.starts_at) > start).map((p) => new Date(p.starts_at))
   const limits = [...nextClass, ...nextDnd]
   const limit = limits.length ? new Date(Math.min(...limits.map((d) => d.getTime()))) : null
+  const opening = atParis(day, OPENING)
   const closing = atParis(day, CLOSING)
   const endCap = limit && limit < closing ? limit : closing
   const suggested = (() => {
@@ -367,6 +365,8 @@ function GoSheet(props: {
   let problem: string | null = null
   if (classes !== null) {
     if (past) problem = 'Cette heure est déjà passée.'
+    else if (start < opening) problem = `L'IUT ouvre à ${OPENING} : arrivée à partir de ${OPENING}.`
+    else if (start >= closing) problem = `L'IUT ferme à ${CLOSING} : plus de réservation après.`
     else if (during && inBreak) problem = `Pause entre deux cours (${fmtTime(during.c.ends_at)} – ${fmtTime(during.e)}) : la salle n'est pas libre.`
     else if (during) problem = `Cours dans cette salle de ${fmtTime(during.c.starts_at)} à ${fmtTime(during.c.ends_at)}.`
     else if (endAt <= start) problem = "L'heure de départ doit être après l'heure d'arrivée."
@@ -374,7 +374,7 @@ function GoSheet(props: {
       problem =
         limit && limit <= closing
           ? `${nextDnd.some((d) => d.getTime() === limit.getTime()) ? 'Un groupe « ne pas déranger » arrive' : 'Un cours commence'} à ${fmtTime(limit)} : départ au plus tard à ${fmtTime(limit)}.`
-          : `La salle ferme à ${CLOSING} : départ au plus tard à ${CLOSING}.`
+          : `L'IUT ferme à ${CLOSING} : départ au plus tard à ${CLOSING}.`
     else if (endAt.getTime() - start.getTime() < 15 * MIN) problem = 'Il faut rester au moins 15 minutes.'
     else if (dndThere) problem = 'Un groupe a demandé à ne pas être dérangé sur ce créneau.'
     else if (mode === 'dnd' && someoneThere) problem = 'Déjà du monde prévu sur ce créneau : « ne pas déranger » impossible.'
@@ -463,8 +463,8 @@ function GoSheet(props: {
                 <input
                   type="time"
                   step={900}
-                  min="07:00"
-                  max="20:00"
+                  min={OPENING}
+                  max={CLOSING}
                   aria-label="Heure d'arrivée"
                   value={fromTime}
                   onChange={(e) => {

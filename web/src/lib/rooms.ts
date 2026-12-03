@@ -28,9 +28,13 @@ export const STATE_LABEL: Record<RoomState, string> = {
 /** Pause entre deux cours (en minutes) qui ne compte pas comme un créneau libre (comme class_break_max_min en base). */
 export const BREAK_MIN = 15
 
-/** Heures d'ouverture prises en compte pour le planning d'une salle. */
-export const DAY_START = '08:00'
-export const DAY_END = '19:00'
+/** Heures d'ouverture de l'IUT (comme iut_opening / iut_closing en base) : on ne réserve qu'entre les deux. */
+export const OPENING = '08:00'
+export const CLOSING = '19:30'
+
+/** Heures prises en compte pour le planning d'une salle. */
+export const DAY_START = OPENING
+export const DAY_END = CLOSING
 
 export interface RowView {
   roomId: string
@@ -108,7 +112,7 @@ export function buildDayPlan(
   minFreeMin = 10,
 ): Segment[] {
   const dayStart = atParis(day, DAY_START)
-  // fin de journée : 19:00, repoussée (jusqu'à 22:00) par un cours ou une présence plus tardive
+  // fin de journée : la fermeture, repoussée (jusqu'à 22:00) par un cours ou une présence plus tardive
   const lastEnd = Math.max(...classes.map((c) => +new Date(c.ends_at)), ...presences.map((p) => +new Date(p.effective_end)), 0)
   const dayEnd = new Date(Math.min(Math.max(+atParis(day, DAY_END), lastEnd), +atParis(day, '22:00')))
   const busy: Busy[] = []

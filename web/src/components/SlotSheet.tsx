@@ -4,20 +4,25 @@ import { durationLabel, slotRange, useFilters, type Slot } from '../state/filter
 import { api } from '../lib/api'
 import { addMin, atParis, dayKey, fmtDay, fmtTime, nextSchoolDays } from '../lib/time'
 import { useNow } from '../state/hooks'
+import { CLOSING, OPENING } from '../lib/rooms'
 
 const DURATIONS = [30, 60, 120, 180]
 
 /** Jours proposés : aujourd'hui (si jour de cours) et les suivants, 5 jours de cours. */
 const DAY_COUNT = 5
 
-/** Créneau « plus tard » par défaut : dans une heure aujourd'hui, sinon le prochain jour à 8 h. */
+/** Créneau « plus tard » par défaut (2 h) : dans une heure aujourd'hui s'il finit avant la fermeture, sinon le prochain jour à l'ouverture. */
 function laterSlot(base: Slot, now: Date): Slot {
   const days = nextSchoolDays(now, DAY_COUNT)
   const todayKey = dayKey(now)
-  const start = addMin(now, 60)
-  const today = days[0] === todayKey && dayKey(start) === todayKey && fmtTime(start) < '18:00'
+  // dans une heure, à la demi-heure, pas avant l'ouverture
+  const rounded = fmtTime(new Date(Math.ceil(addMin(now, 60).getTime() / 1_800_000) * 1_800_000))
+  const todayFrom = rounded < OPENING ? OPENING : rounded
+  const todayEnd = addMin(atParis(todayKey, todayFrom), 120)
+  const today =
+    days[0] === todayKey && atParis(todayKey, todayFrom) > now && dayKey(todayEnd) === todayKey && fmtTime(todayEnd) <= CLOSING
   const day = today ? todayKey : days.find((d) => d !== todayKey)!
-  const from = today ? fmtTime(new Date(Math.ceil(start.getTime() / 1_800_000) * 1_800_000)) : '08:00'
+  const from = today ? todayFrom : OPENING
   return { ...base, mode: 'later', day, from, to: fmtTime(addMin(atParis(day, from), 120)) }
 }
 
@@ -36,7 +41,9 @@ export function SlotSheet({ open, onClose, laterOnly = false }: { open: boolean;
   }, [open, slot, laterOnly])
 
   const { from, to } = slotRange(draft, now)
-  const valid = to > from && (draft.mode === 'now' || to > now)
+  // « plus tard » : dans les heures d'ouverture de l'IUT
+  const inHours = draft.mode === 'now' || (draft.from >= OPENING && draft.to <= CLOSING)
+  const valid = to > from && (draft.mode === 'now' || to > now) && inHours
 
   // aperçu du nombre de salles libres
   useEffect(() => {
@@ -110,13 +117,13 @@ export function SlotSheet({ open, onClose, laterOnly = false }: { open: boolean;
                 <label className="field grow">
                   <span className="t-caption">De</span>
                   <span className="input">
-                    <input type="time" step={900} min="07:00" max="20:00" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+                    <input type="time" step={900} min={OPENING} max={CLOSING} value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
                   </span>
                 </label>
                 <label className="field grow">
                   <span className="t-caption">À</span>
                   <span className="input">
-                    <input type="time" step={900} min="07:00" max="21:00" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
+                    <input type="time" step={900} min={OPENING} max={CLOSING} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
                   </span>
                 </label>
               </div>
@@ -137,7 +144,11 @@ export function SlotSheet({ open, onClose, laterOnly = false }: { open: boolean;
           </>
         )}
 
-        {!valid && <p className="help error">L'heure de fin doit être après l'heure de début, et le créneau dans le futur.</p>}
+        {!valid && (
+          <p className="help error">
+            {inHours ? "L'heure de fin doit être après l'heure de début, et le créneau dans le futur." : `L'IUT est ouvert de ${OPENING} à ${CLOSING} : choisis un créneau entre les deux.`}
+          </p>
+        )}
 
         <button
           className="btn btn-primary block"

@@ -80,8 +80,18 @@ async function presenceOf(u: User) {
 let alice: User, bob: User, carol: User;
 let nextClassStart: string; // début du cours de test dans INFO-017
 
+// Les présences sont prises « maintenant » : sans horaires d'ouverture le temps des tests, ils passent
+// à toute heure (la règle 8:00 - 19:30 est testée dans supabase/tests/database/horaires.test.sql).
+let openingHours: { key: string; value: unknown }[] = [];
+
 beforeAll(async () => {
   [alice, bob, carol] = await Promise.all([newUser("alice"), newUser("bob"), newUser("carol")]);
+
+  const { data: hours, error: hErr } = await admin.from("app_config").select("key, value").in("key", ["iut_opening", "iut_closing"]);
+  if (hErr) throw hErr;
+  openingHours = hours ?? [];
+  const { error: dErr } = await admin.from("app_config").delete().in("key", ["iut_opening", "iut_closing"]);
+  if (dErr) throw dErr;
 
   // promo de test + cours relatifs à maintenant (insérés avec la clé service, comme le scraper)
   await admin.from("departments").upsert({ id: 32, name: "Informatique" });
@@ -98,6 +108,7 @@ beforeAll(async () => {
 }, 90_000);
 
 afterAll(async () => {
+  if (openingHours.length) await admin.from("app_config").upsert(openingHours);
   for (const u of users) {
     await u.db.removeAllChannels();
     await admin.auth.admin.deleteUser(u.id); // profils, présences et signalements partent en cascade

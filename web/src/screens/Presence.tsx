@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import { api } from '../lib/api'
-import { BUILDINGS, endOptions, floorShort } from '../lib/rooms'
-import { MIN, addMin, fmtDuration, fmtTime } from '../lib/time'
+import { BUILDINGS, CLOSING, endOptions, floorShort } from '../lib/rooms'
+import { MIN, addMin, atParis, dayKey, fmtDuration, fmtTime } from '../lib/time'
 import type { LivePresence } from '../lib/types'
 import { cancelAll, schedule } from '../lib/notify'
 import { useNow } from '../state/hooks'
@@ -143,7 +143,9 @@ function ExtendSheet({ open, onClose, p, limitClass }: { open: boolean; onClose:
   const nextGroup = (data?.live ?? [])
     .filter((x) => x.room_id === p.room_id && x.id !== p.id && new Date(x.starts_at) >= new Date(p.ends_at) && (p.mode === 'dnd' || x.mode === 'dnd'))
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0]
+  // pas au-delà de la fermeture de l'IUT
   const limits = [limitClass, nextGroup?.starts_at].filter(Boolean).map((d) => new Date(d!))
+  limits.push(atParis(dayKey(p.starts_at), CLOSING))
   const limit = limits.length ? new Date(Math.min(...limits.map((d) => d.getTime()))) : null
   const options = endOptions(now, 120, limit).filter((o) => o.getTime() > new Date(p.ends_at).getTime() + MIN)
   const chosen = options.find((o) => o.getTime() === choice) ?? options[1] ?? options[0]
@@ -168,7 +170,7 @@ function ExtendSheet({ open, onClose, p, limitClass }: { open: boolean; onClose:
     <Sheet open={open} onClose={onClose} title="Prolonger jusqu'à…">
       <div className="stack gap-16">
         {options.length === 0 ? (
-          <p className="help error">Impossible de prolonger : un cours ou un autre groupe arrive juste après toi.</p>
+          <p className="help error">Impossible de prolonger : un cours, un autre groupe ou la fermeture de l'IUT ({CLOSING}) arrive juste après toi.</p>
         ) : (
           <div className="options" role="group" aria-label="Nouvelle heure de fin">
             {options.map((o) => (
@@ -179,7 +181,7 @@ function ExtendSheet({ open, onClose, p, limitClass }: { open: boolean; onClose:
           </div>
         )}
         <p className="help" style={{ margin: 0 }}>
-          Au maximum 2 h à partir de maintenant.
+          Au maximum 2 h à partir de maintenant, et pas après {CLOSING} (fermeture de l'IUT).
           {limitClass ? ` Un cours commence à ${fmtTime(limitClass)} : impossible d'aller au-delà.` : ''}
         </p>
         {nextGroup && (
