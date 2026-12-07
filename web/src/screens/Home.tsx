@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ChevronDown, Clock, RotateCw } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, BUILDING_ORDER, nextFreeGap, rowFromFree, rowFromStatus, sortRows, type RowView } from '../lib/rooms'
@@ -17,6 +17,8 @@ export function Home() {
   const desktop = useDesktop()
   const now = useNow()
   const { id: selected } = useParams()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { data, loading, stale, online, refresh, myPresence, myReservations } = useSite()
   const { slot, building, setBuilding, floor } = useFilters()
   const { from, to } = useSlotRange(now)
@@ -151,6 +153,11 @@ export function Home() {
         {stale && (
           <button className="btn btn-secondary block mt-16" onClick={() => void refresh()}>
             <RotateCw size={18} aria-hidden /> Réessayer
+          </button>
+        )}
+        {stale && (
+          <button className="btn btn-text block mt-8" onClick={() => navigate('/moi/bug', { state: { path: pathname } })}>
+            Ça ne revient pas ? Signaler un bug
           </button>
         )}
       </div>

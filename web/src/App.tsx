@@ -9,6 +9,7 @@ import { useDesktop } from './state/hooks'
 import { useThemeSync } from './state/theme'
 import { TabBar, ToastProvider } from './components/ui'
 import { InstallSheet } from './components/InstallSheet'
+import { CrashBoundary, useBugQueueFlush } from './components/CrashScreen'
 import { SlotSheet } from './components/SlotSheet'
 import { Login } from './screens/Login'
 import { Home, BuildingChips } from './screens/Home'
@@ -16,6 +17,7 @@ import { Accueil } from './screens/Accueil'
 import { Room } from './screens/Room'
 import { Presence } from './screens/Presence'
 import { Me } from './screens/Me'
+import { BugReport } from './screens/BugReport'
 import { MapView } from './screens/MapView'
 import { Teachers } from './screens/Teachers'
 import { Teacher } from './screens/Teacher'
@@ -69,6 +71,8 @@ function Gate() {
 
 function Shell() {
   const desktop = useDesktop()
+  // signalements de bug faits hors ligne
+  useBugQueueFlush()
   return (
     <>
       {desktop ? <DesktopLayout /> : <MobileLayout />}
@@ -84,7 +88,7 @@ function Shell() {
  */
 function MobileLayout() {
   const { pathname } = useLocation()
-  const withTabs = !pathname.startsWith('/salle/') && pathname !== '/edt/formation'
+  const withTabs = !pathname.startsWith('/salle/') && pathname !== '/edt/formation' && pathname !== '/moi/bug'
   const scroller = useRef<HTMLDivElement>(null)
   // la carte garde sa vue quand on choisit une salle : une seule « page » pour toutes ses adresses
   const pageKey = pathname.startsWith('/carte') ? '/carte' : pathname
@@ -96,19 +100,22 @@ function MobileLayout() {
     <>
       <div className="app-scroll" ref={scroller}>
         <div key={pageKey} className={`page ${dir ? `page-in dir-${dir}` : ''}`}>
-          <Routes>
-            <Route path="/" element={<Accueil />} />
-            <Route path="/salles" element={<Home />} />
-            <Route path="/salle/:id" element={<Room key={pathname} />} />
-            <Route path="/presence" element={<Presence />} />
-            <Route path="/carte/:id?" element={<MapView />} />
-            <Route path="/edt" element={<Edt />} />
-            <Route path="/edt/formation" element={<Formation />} />
-            <Route path="/profs" element={<Teachers />} />
-            <Route path="/profs/:name" element={<Teacher key={pathname} />} />
-            <Route path="/moi" element={<Me />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <CrashBoundary>
+            <Routes>
+              <Route path="/" element={<Accueil />} />
+              <Route path="/salles" element={<Home />} />
+              <Route path="/salle/:id" element={<Room key={pathname} />} />
+              <Route path="/presence" element={<Presence />} />
+              <Route path="/carte/:id?" element={<MapView />} />
+              <Route path="/edt" element={<Edt />} />
+              <Route path="/edt/formation" element={<Formation />} />
+              <Route path="/profs" element={<Teachers />} />
+              <Route path="/profs/:name" element={<Teacher key={pathname} />} />
+              <Route path="/moi" element={<Me />} />
+              <Route path="/moi/bug" element={<BugReport />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </CrashBoundary>
         </div>
       </div>
       {withTabs && <TabBar />}
@@ -152,20 +159,23 @@ function DesktopLayout() {
     <div className={`desktop ${detail ? '' : 'no-detail'}`}>
       <Sidebar />
       <div className={`desktop-main ${pathname.startsWith('/carte') ? 'is-map' : ''}`}>
-        <Routes>
-          <Route path="/" element={<Accueil />} />
-          <Route path="/salles" element={<Home />} />
-          <Route path="/salle/:id" element={<Home />} />
-          <Route path="/presence" element={<Presence />} />
-          {/* une seule route : la carte garde sa vue (2D/3D, zoom) quand on choisit une salle */}
-          <Route path="/carte/:id?" element={<MapView />} />
-          <Route path="/edt" element={<Edt />} />
-          <Route path="/edt/formation" element={<Formation />} />
-          <Route path="/profs" element={<Teachers />} />
-          <Route path="/profs/:name" element={<Teachers />} />
-          <Route path="/moi" element={<Me />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <CrashBoundary key={pathname}>
+          <Routes>
+            <Route path="/" element={<Accueil />} />
+            <Route path="/salles" element={<Home />} />
+            <Route path="/salle/:id" element={<Home />} />
+            <Route path="/presence" element={<Presence />} />
+            {/* une seule route : la carte garde sa vue (2D/3D, zoom) quand on choisit une salle */}
+            <Route path="/carte/:id?" element={<MapView />} />
+            <Route path="/edt" element={<Edt />} />
+            <Route path="/edt/formation" element={<Formation />} />
+            <Route path="/profs" element={<Teachers />} />
+            <Route path="/profs/:name" element={<Teachers />} />
+            <Route path="/moi" element={<Me />} />
+            <Route path="/moi/bug" element={<BugReport />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+      </CrashBoundary>
       </div>
       {detail && (
         <aside className="desktop-detail" aria-label={prof ? 'Fiche du prof' : 'Détail de la salle'}>
