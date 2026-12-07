@@ -46,13 +46,13 @@ describe("conversion px -> heure", () => {
 });
 
 describe("semaine 41 (fixtures réelles)", () => {
-  // nombre de séances attendu = résultat du prototype Python sur les mêmes pages
+  // nombre de séances attendu = résultat du prototype Python sur les mêmes pages, plus les cours en amphi qu'il ratait
   it.each([
-    ["week41_dep32_promo59.html", 44],
+    ["week41_dep32_promo59.html", 46], // dont 2 cours en amphi (blocs sans groupe)
     ["week41_dep32_promo60.html", 24],
-    ["week41_dep14_promo37.html", 56], // dont 6 séances mutualisées (SAÉ 11, blocs « flash »)
-    ["week41_dep2_promo1.html", 41],
-    ["week41_dep31_promo58.html", 53],
+    ["week41_dep14_promo37.html", 59], // dont 6 séances mutualisées (SAÉ 11, blocs « flash ») et 3 en amphi
+    ["week41_dep2_promo1.html", 45], // dont 4 en amphi
+    ["week41_dep31_promo58.html", 54], // dont 1 en amphi
   ])("%s : %i séances, toutes datées dans la semaine", (file, expected) => {
     const items = parseWeek(fixture(file), "2026-10-05");
     expect(new Set(items.map((i) => i.formadep_id)).size).toBe(expected);
@@ -81,6 +81,21 @@ describe("semaine 41 (fixtures réelles)", () => {
     const cancelled = items.filter((i) => i.cancelled);
     expect(cancelled.length).toBeGreaterThan(0);
     expect(cancelled.every((i) => !/annul/i.test(i.room_raw))).toBe(true);
+  });
+});
+
+describe("cours en amphi de toute la promo (bloc sans groupe)", () => {
+  // id="Layer167127T0" (pas de « G.. ») : l'éco de BUT Info 1 du lundi 07/12 manquait
+  const items = parseWeek(fixture("week50_dep32_promo59.html"), "2026-12-07");
+
+  it("est récupéré", () => {
+    expect(items).toContainEqual(expect.objectContaining({
+      formadep_id: 167127, date: "2026-12-07", module: "Amphi-R1.09-Éco", teacher: "BRIQUET", room_code: "AMPHI-RT",
+    }));
+  });
+
+  it("n'est compté qu'une fois malgré ses copies dans le HTML", () => {
+    expect(items.filter((i) => i.formadep_id === 167127)).toHaveLength(1);
   });
 });
 

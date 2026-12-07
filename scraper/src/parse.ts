@@ -100,9 +100,10 @@ export function parseWeek(html: string, monday: string): ClassItem[] {
     days.push({ top, bottom: top + Number(m[1]), date: addDays(monday, idx) });
   }
 
-  // Séances de la promo : <div class="dd" id="Layer156810T1G00" …>
+  // Séances de la promo : <div class="dd" id="Layer156810T1G00" …>, ou sans groupe pour un cours de toute la promo
+  // (amphi) : id="Layer167127T0"
   const ddRe =
-    /<div class="dd" id="Layer(\d+)T\d+G\d+[^"]*" style="[^"]*?width:(\d+)px;[^"]*?left:\s*(\d+)px;background-color:\s*#[0-9A-Fa-f]+;\s*top:(\d+)px;[^"]*">([\s\S]*?)<\/div>/g;
+    /<div class="dd" id="Layer(\d+)T\d+(?:G\d+)?[^"]*" style="[^"]*?width:(\d+)px;[^"]*?left:\s*(\d+)px;background-color:\s*#[0-9A-Fa-f]+;\s*top:(\d+)px;[^"]*">([\s\S]*?)<\/div>/g;
   // Séances mutualisées (icône éclair, ex. un cours FI3A suivi aussi par FA3A) : <div class='flash' id="LayerFlash27837" …>.
   // Autre numérotation que les « Layer » : stockées avec un id négatif pour ne jamais se mélanger.
   const flashRe =
