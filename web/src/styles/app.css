@@ -2908,3 +2908,80 @@ a.mini:hover {
   border-radius: 50%;
   background: rgb(255 255 255 / 0.25);
 }
+
+/* ---------- Signaler un bug (écrans 59 à 61) ---------- */
+.bug-form textarea {
+  min-height: 96px;
+}
+.bug-shot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface);
+  color: inherit;
+  text-align: left;
+}
+.bug-shot.is-empty {
+  background:
+    repeating-linear-gradient(90deg, var(--color-border-strong) 0 6px, transparent 6px 10px) top / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, var(--color-border-strong) 0 6px, transparent 6px 10px) bottom / 100% 1.5px no-repeat,
+    repeating-linear-gradient(0deg, var(--color-border-strong) 0 6px, transparent 6px 10px) left / 1.5px 100% no-repeat,
+    repeating-linear-gradient(0deg, var(--color-border-strong) 0 6px, transparent 6px 10px) right / 1.5px 100% no-repeat,
+    var(--color-bg-surface);
+}
+.bug-shot:disabled {
+  opacity: 0.55;
+}
+.bug-shot img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.bug-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface-2);
+}
+.bug-done,
+.bug-error {
+  justify-content: space-between;
+}
+.bug-done-body,
+.bug-error-body {
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.bug-badge {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--color-bg-surface-2);
+}
+.bug-badge.lime {
+  background: var(--color-accent-lime);
+  color: var(--color-on-lime);
+}
+.bug-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border-default);
+}

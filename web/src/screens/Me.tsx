@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, BellRing, Building2, CalendarDays, ChevronRight, Clock, Info, LogOut, Shield, SunMoon } from 'lucide-react'
+import { Bell, BellRing, Bug, Building2, CalendarDays, ChevronRight, Clock, Info, LogOut, Shield, SunMoon } from 'lucide-react'
 import { api } from '../lib/api'
 import { BUILDINGS, BUILDING_ORDER, initials } from '../lib/rooms'
 import { dayKey, fmtDay, fmtTime } from '../lib/time'
@@ -203,6 +203,11 @@ export function Me() {
             <span className="grow">À propos · source des emplois du temps</span>
             <ChevronRight size={20} aria-hidden />
           </button>
+          <Link to="/moi/bug" className="list-item">
+            <Bug size={20} aria-hidden />
+            <span className="grow">Signaler un bug</span>
+            <ChevronRight size={20} aria-hidden />
+          </Link>
         </div>
 
         <button
