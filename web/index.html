@@ -18,21 +18,6 @@
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
         document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#111110' : '#f4f1ea')
       })()
-      // iOS 26, appli installée sur l'écran d'accueil : la zone d'affichage est plus courte que l'écran (trou en bas
-      // de la hauteur de la barre d'état), la barre d'onglets flottait donc trop haut. On mesure le trou pour le
-      // compenser en CSS (--vp-gap). navigator.standalone n'existe que sur iOS : rien ne change ailleurs.
-      ;(function () {
-        if (navigator.standalone !== true) return
-        function measure() {
-          var portrait = window.innerHeight >= window.innerWidth
-          var screenH = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)
-          var gap = Math.round(screenH - window.innerHeight)
-          document.documentElement.style.setProperty('--vp-gap', (gap > 0 && gap <= 120 ? gap : 0) + 'px')
-        }
-        measure()
-        window.addEventListener('resize', measure)
-        window.addEventListener('orientationchange', function () { setTimeout(measure, 300) })
-      })()
     </script>
     <meta name="description" content="Trouve une salle libre sur le site de Vitry de l'IUT Créteil-Vitry." />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />

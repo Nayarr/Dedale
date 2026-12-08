@@ -14,7 +14,6 @@ function probe(css: string): number {
 }
 
 function measure() {
-  const root = getComputedStyle(document.documentElement)
   const tab = document.querySelector('.tabbar')?.getBoundingClientRect()
   const scroll = document.querySelector('.app-scroll')?.getBoundingClientRect()
   return {
@@ -27,7 +26,7 @@ function measure() {
     '100vh / dvh / lvh / svh': [probe('height:100vh'), probe('height:100dvh'), probe('height:100lvh'), probe('height:100svh')].join(' / '),
     'inset fixed': probe('top:0;bottom:0;height:auto'),
     'safe top / bottom': `${probe('height:env(safe-area-inset-top)')} / ${probe('height:env(safe-area-inset-bottom)')}`,
-    '--vp-gap': root.getPropertyValue('--vp-gap').trim(),
+    '--vp-gap': `${probe('height:var(--vp-gap)')}px`,
     'tabbar top / bottom': tab ? `${Math.round(tab.top)} / ${Math.round(tab.bottom)}` : '-',
     'app-scroll top / bottom': scroll ? `${Math.round(scroll.top)} / ${Math.round(scroll.bottom)}` : '-',
     dpr: String(devicePixelRatio),
