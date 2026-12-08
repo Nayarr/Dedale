@@ -14,7 +14,6 @@ import { useSite } from '../state/site'
 import { usePromos } from '../state/edt'
 import { DEPARTMENTS, groupCode, promoLabel } from '../lib/edt'
 import { Sheet, useToast } from '../components/ui'
-import { ScreenDebug } from '../components/ScreenDebug'
 
 /** Écran 23 : profil et réglages. */
 export function Me() {
@@ -84,7 +83,6 @@ export function Me() {
         <h1 className="t-title">Moi</h1>
       </div>
       <div className="pad stack gap-16 mt-16">
-        <ScreenDebug />
         <section className="card row gap-12">
           <span className="avatar lg">{initials(name)}</span>
           <span className="grow">
