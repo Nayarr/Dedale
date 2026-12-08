@@ -85,11 +85,16 @@
   --radius-card: 20px;
   --radius-hero: 28px;
   --gutter: 20px;
+  /* iOS 26, appli installée (barre d'état translucide) : la zone d'affichage s'arrête à --vp-gap du bas de
+     l'écran (≈ hauteur de la barre d'état). Mesuré dans index.html ; 0 partout ailleurs. Les éléments fixes
+     calés en bas descendent d'autant pour toucher le vrai bas de l'écran. */
+  --vp-gap: 0px;
   /* la barre se pose dans la zone sûre (juste au-dessus de la barre d’accueil iPhone), pas 18px au-dessus */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --tabbar-bottom: max(12px, calc(var(--safe-bottom) - 8px));
-  /* hauteur réservée sous le contenu : position de la barre + barre (56px) + marge */
-  --tabbar-space: calc(var(--tabbar-bottom) + 86px);
+  --tabbar-offset: max(12px, calc(var(--safe-bottom) - 8px)); /* depuis le bas de l'écran */
+  --tabbar-bottom: calc(var(--tabbar-offset) - var(--vp-gap)); /* depuis le bas de la zone d'affichage */
+  /* hauteur réservée sous le contenu (qui va jusqu'au bas de l'écran) : position de la barre + barre (56px) + marge */
+  --tabbar-space: calc(var(--tabbar-offset) + 86px);
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
@@ -265,7 +270,7 @@ a {
    reste donc dans le même état sur tous les onglets et la barre d'onglets ne bouge plus. */
 .app-scroll {
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--vp-gap));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -1095,7 +1100,7 @@ a {
 /* ---------- Feuilles (bottom sheets) ---------- */
 .scrim {
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--vp-gap));
   background: color-mix(in srgb, var(--color-bg-scrim) 50%, transparent);
   z-index: 40;
   animation: fade 0.18s ease;
@@ -1104,7 +1109,7 @@ a {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(-1 * var(--vp-gap));
   max-height: 92dvh;
   overflow: auto;
   margin: 0 auto;
